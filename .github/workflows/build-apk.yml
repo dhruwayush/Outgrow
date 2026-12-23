@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+    paths-ignore: ['website/**']
   pull_request:
   workflow_dispatch:
 
@@ -51,6 +52,7 @@ jobs:
               -validity 10000 -storepass "$STORE_PW" -keypass "$KEY_PW" -dname "CN=Outgrow CI"
           fi
           {
+            echo # Flutter writes this file without a final newline.
             echo "storeFile=$KS"
             echo "storePassword=$STORE_PW"
             echo "keyPassword=$KEY_PW"
