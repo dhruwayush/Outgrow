@@ -21,8 +21,6 @@ class HabitAdapter extends TypeAdapter<Habit> {
       name: fields[1] as String,
       category: fields[2] as String,
       startDate: fields[3] as DateTime,
-      currentStreak: fields[4] as int,
-      bestStreak: fields[5] as int,
       checkInDates: (fields[6] as List).cast<DateTime>(),
       slipDates: (fields[7] as List).cast<DateTime>(),
       lastActivityDate: fields[8] as DateTime?,
@@ -34,7 +32,7 @@ class HabitAdapter extends TypeAdapter<Habit> {
   @override
   void write(BinaryWriter writer, Habit obj) {
     writer
-      ..writeByte(10)
+      ..writeByte(8)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -43,10 +41,6 @@ class HabitAdapter extends TypeAdapter<Habit> {
       ..write(obj.category)
       ..writeByte(3)
       ..write(obj.startDate)
-      ..writeByte(4)
-      ..write(obj.currentStreak)
-      ..writeByte(5)
-      ..write(obj.bestStreak)
       ..writeByte(6)
       ..write(obj.checkInDates)
       ..writeByte(7)

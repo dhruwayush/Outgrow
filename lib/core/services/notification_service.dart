@@ -1,85 +1,81 @@
-import 'package:flutter/foundation.dart'; // For kIsWeb
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart' show Color;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:timezone/data/latest.dart' as tz;
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+// The full list: phones may report older names such as Asia/Calcutta, which the
+// default list leaves out.
+import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+final notificationServiceProvider = Provider((ref) => NotificationService());
+
+/// The daily reminder, as far as Android is concerned.
 class NotificationService {
-  static final NotificationService _instance = NotificationService._internal();
-  factory NotificationService() => _instance;
-  NotificationService._internal();
+  static const _dailyId = 0;
 
-  final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
+  final _plugin = FlutterLocalNotificationsPlugin();
+  Future<void>? _ready;
 
-  /// Asks for permission if it hasn't been settled yet, then schedules the
-  /// daily check-in. Reminders are optional, so failures never reach the UI.
-  Future<void> enableDailyReminder() async {
-    try {
-      await init();
-      await scheduleDailyNotification();
-    } catch (e) {
-      debugPrint('Daily reminder not scheduled: $e');
-    }
+  bool get isSupported => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+  AndroidFlutterLocalNotificationsPlugin? get _android =>
+      _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+
+  Future<void> _init() => _ready ??= () async {
+        tz.initializeTimeZones();
+        await _plugin.initialize(
+          const InitializationSettings(android: AndroidInitializationSettings('ic_notification')),
+        );
+      }();
+
+  Future<bool> isAllowed() async {
+    await _init();
+    return await _android?.areNotificationsEnabled() ?? false;
   }
 
-  Future<void> init() async {
-    if (kIsWeb) return; // Skip on Web
-
-    tz.initializeTimeZones();
-
-    // Android Initialization
-    const AndroidInitializationSettings initializationSettingsAndroid =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
-
-    final InitializationSettings initializationSettings = InitializationSettings(
-      android: initializationSettingsAndroid,
-    );
-
-    await flutterLocalNotificationsPlugin.initialize(initializationSettings);
-    
-    // Request permission for Android 13+
-    final androidImplementation = flutterLocalNotificationsPlugin.resolvePlatformSpecificImplementation<
-        AndroidFlutterLocalNotificationsPlugin>();
-    
-    if (androidImplementation != null) {
-      await androidImplementation.requestNotificationsPermission();
-    }
+  /// Shows the system prompt if it can still be shown, and returns the outcome.
+  Future<bool> requestPermission() async {
+    await _init();
+    return await _android?.requestNotificationsPermission() ?? false;
   }
 
-  Future<void> scheduleDailyNotification() async {
-    if (kIsWeb) return; 
-
-    await flutterLocalNotificationsPlugin.zonedSchedule(
-      0,
-      'Today counts',
-      'Just a gentle check-in. Have you avoided your habit today?',
-      _nextInstanceOfNineAM(),
+  /// Shows the reminder at [first] and at the same time every day after.
+  Future<void> scheduleDaily(DateTime first) async {
+    await _init();
+    await _plugin.zonedSchedule(
+      _dailyId,
+      'How did today go?',
+      'Take a second to check in.', // Never names a habit: lock screens are public.
+      tz.TZDateTime.from(first, await _localZone()),
       const NotificationDetails(
         android: AndroidNotificationDetails(
           'daily_reminder_channel',
-          'Daily Reminders',
-          channelDescription: 'Daily check-in reminders',
-          importance: Importance.max, // Max important to show up
-          priority: Priority.high,
+          'Daily reminder',
+          channelDescription: 'A nudge to check in, at the time you choose',
+          color: Color(0xFF2D6A4A),
         ),
       ),
-      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-      uiLocalNotificationDateInterpretation:
-          UILocalNotificationDateInterpretation.absoluteTime,
-      matchDateTimeComponents: DateTimeComponents.time, // Match time triggering daily
+      // May arrive a few minutes late, but needs no exact-alarm permission,
+      // which Android 14 and later withhold by default.
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
+      matchDateTimeComponents: DateTimeComponents.time,
     );
   }
 
-  tz.TZDateTime _nextInstanceOfNineAM() {
-    final tz.TZDateTime now = tz.TZDateTime.now(tz.local);
-    tz.TZDateTime scheduledDate =
-        tz.TZDateTime(tz.local, now.year, now.month, now.day, 9);
-    if (scheduledDate.isBefore(now)) {
-      scheduledDate = scheduledDate.add(const Duration(days: 1));
-    }
-    return scheduledDate;
+  Future<void> cancelDaily() async {
+    await _init();
+    await _plugin.cancel(_dailyId);
   }
-  
-  Future<void> cancelAll() async {
-    await flutterLocalNotificationsPlugin.cancelAll();
+
+  Future<tz.Location> _localZone() async {
+    try {
+      return tz.getLocation((await FlutterTimezone.getLocalTimezone()).identifier);
+    } catch (e) {
+      // The same moment expressed in UTC, right until the clocks next change.
+      debugPrint('Unknown time zone, scheduling in UTC: $e');
+      return tz.UTC;
+    }
   }
 }

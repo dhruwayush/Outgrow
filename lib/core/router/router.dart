@@ -57,7 +57,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: 'slip/:habitId',
             builder: (context, state) {
               final habitId = state.pathParameters['habitId']!;
-              return SlipScreen(habitId: habitId);
+              final day = DateTime.tryParse(state.uri.queryParameters['day'] ?? '');
+              return SlipScreen(habitId: habitId, day: day);
             },
           ),
           GoRoute(

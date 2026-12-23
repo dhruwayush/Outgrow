@@ -20,19 +20,22 @@ class SlipEventAdapter extends TypeAdapter<SlipEvent> {
       date: fields[0] as DateTime,
       triggers: fields[1] as String,
       note: fields[2] as String?,
+      timeKnown: fields[3] == null ? true : fields[3] as bool,
     );
   }
 
   @override
   void write(BinaryWriter writer, SlipEvent obj) {
     writer
-      ..writeByte(3)
+      ..writeByte(4)
       ..writeByte(0)
       ..write(obj.date)
       ..writeByte(1)
       ..write(obj.triggers)
       ..writeByte(2)
-      ..write(obj.note);
+      ..write(obj.note)
+      ..writeByte(3)
+      ..write(obj.timeKnown);
   }
 
   @override

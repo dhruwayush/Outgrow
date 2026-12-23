@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/services/notification_service.dart';
+import '../../reminders/reminder_provider.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/page_body.dart';
 import '../model/habit_category.dart';
@@ -34,6 +34,7 @@ class _CreateHabitScreenState extends ConsumerState<CreateHabitScreen> {
   }
 
   Future<void> _addHabit() async {
+    final reminder = ref.read(reminderProvider.notifier);
     final isFirst = ref.read(habitsProvider).asData?.value.isEmpty ?? false;
     await ref.read(habitsProvider.notifier).addHabit(
           _nameController.text.trim(),
@@ -41,7 +42,7 @@ class _CreateHabitScreenState extends ConsumerState<CreateHabitScreen> {
         );
     if (mounted) context.pop();
     // Asked for here, once there is something to be reminded about.
-    if (isFirst) NotificationService().enableDailyReminder();
+    if (isFirst) await reminder.askPermission();
   }
 
   @override

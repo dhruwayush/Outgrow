@@ -48,7 +48,7 @@ class SuccessScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 28),
                         Text(
-                          streak == 1 ? 'Your first clean day.' : '$streak clean days in a row.',
+                          habit.cleanDays.length == 1 ? 'Your first clean day.' : '$streak clean days in a row.',
                           style: context.text.headlineLarge?.copyWith(color: AppTheme.onDeepForest),
                           textAlign: TextAlign.center,
                         ),

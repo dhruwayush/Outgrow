@@ -4,8 +4,10 @@ import 'package:intl/intl.dart';
 import '../../../core/theme/theme.dart';
 import '../model/habit.dart';
 import '../model/habit_days.dart';
+import 'day_sheet.dart';
 
-/// A month of a habit's log, browsable back to the month it began.
+/// A month of a habit's log, browsable back to the month it began. Tapping a
+/// day fills it in or clears it.
 class HabitCalendar extends StatefulWidget {
   final Habit habit;
   const HabitCalendar({super.key, required this.habit});
@@ -27,8 +29,10 @@ class _HabitCalendarState extends State<HabitCalendar> {
     final firstWeekday = material.firstDayOfWeekIndex; // 0 is Sunday.
     final daysInMonth = DateUtils.getDaysInMonth(_month.year, _month.month);
     final blanks = (_month.weekday % 7 - firstWeekday + 7) % 7;
-    final canGoBack = _month.isAfter(_monthOf(widget.habit.startDate));
-    final canGoForward = _month.isBefore(_monthOf(DateTime.now()));
+    final firstDay = widget.habit.firstDay;
+    final now = DateTime.now();
+    final canGoBack = _month.isAfter(_monthOf(firstDay));
+    final canGoForward = _month.isBefore(_monthOf(now));
 
     return Card(
       child: Padding(
@@ -79,11 +83,15 @@ class _HabitCalendarState extends State<HabitCalendar> {
               physics: const NeverScrollableScrollPhysics(),
               children: [
                 for (var i = 0; i < blanks; i++) const SizedBox.shrink(),
-                for (var day = 1; day <= daysInMonth; day++)
-                  _DayCell(
-                    date: DateTime(_month.year, _month.month, day),
-                    mark: widget.habit.markOn(DateTime(_month.year, _month.month, day)),
-                  ),
+                for (var i = 0; i < daysInMonth; i++)
+                  if (addDays(_month, i) case final day)
+                    _DayCell(
+                      date: day,
+                      mark: widget.habit.markOn(day),
+                      onTap: day.isBefore(firstDay) || day.isAfter(now)
+                          ? null
+                          : () => showDaySheet(context, habitId: widget.habit.id, days: [day]),
+                    ),
               ],
             ),
             const SizedBox(height: 12),
@@ -98,6 +106,8 @@ class _HabitCalendarState extends State<HabitCalendar> {
                 ],
               ),
             ),
+            const SizedBox(height: 8),
+            Text('Tap a day to fill it in or change it.', style: context.text.bodySmall, textAlign: TextAlign.center),
           ],
         ),
       ),
@@ -108,48 +118,56 @@ class _HabitCalendarState extends State<HabitCalendar> {
 class _DayCell extends StatelessWidget {
   final DateTime date;
   final DayMark mark;
-  const _DayCell({required this.date, required this.mark});
+
+  /// Null for days that can't have anything logged.
+  final VoidCallback? onTap;
+  const _DayCell({required this.date, required this.mark, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final leaves = context.leaves;
     final now = DateTime.now();
     final isToday = isSameDay(date, now);
-    final isFuture = date.isAfter(now);
 
     final (Color? fill, Color? border, Color ink) = switch (mark) {
       DayMark.clean => (leaves.cleanSoft, null, context.colors.onPrimaryContainer),
       DayMark.slip => (null, leaves.slip, leaves.onSlipSoft),
-      DayMark.none => (null, null, isFuture ? context.muted.withValues(alpha: 0.6) : context.colors.onSurface),
+      DayMark.none => (null, null, onTap == null ? context.muted.withValues(alpha: 0.6) : context.colors.onSurface),
     };
     final status = switch (mark) {
       DayMark.clean => ', clean',
       DayMark.slip => ', slip',
-      DayMark.none => '',
+      DayMark.none => onTap == null ? '' : ', not logged',
     };
 
     return Semantics(
       label: '${DateFormat('d MMMM').format(date)}$status',
+      button: onTap != null,
+      onTap: onTap,
       excludeSemantics: true,
-      child: Center(
-        child: Container(
-          width: 36,
-          height: 36,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: fill,
-            shape: BoxShape.circle,
-            border: border == null ? null : Border.all(color: border, width: 2),
-          ),
-          child: Text(
-            '${date.day}',
-            textScaler: TextScaler.noScaling,
-            style: context.text.labelMedium?.copyWith(
-              color: ink,
-              fontWeight: isToday ? FontWeight.w700 : FontWeight.w600,
-              decoration: isToday ? TextDecoration.underline : null,
-              decorationColor: ink,
-              decorationThickness: 2,
+      child: InkResponse(
+        onTap: onTap,
+        radius: 24,
+        child: Center(
+          child: Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: fill,
+              shape: BoxShape.circle,
+              border: border == null ? null : Border.all(color: border, width: 2),
+            ),
+            child: Text(
+              '${date.day}',
+              textScaler: TextScaler.noScaling,
+              style: context.text.labelMedium?.copyWith(
+                color: ink,
+                fontWeight: isToday ? FontWeight.w700 : FontWeight.w600,
+                decoration: isToday ? TextDecoration.underline : null,
+                decorationColor: ink,
+                decorationThickness: 2,
+              ),
             ),
           ),
         ),

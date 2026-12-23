@@ -49,6 +49,25 @@ class BottomAction extends StatelessWidget {
   }
 }
 
+/// Two answers of equal weight: side by side, or stacked when large text would
+/// squeeze them.
+class ChoicePair extends StatelessWidget {
+  final Widget first;
+  final Widget second;
+  const ChoicePair({super.key, required this.first, required this.second});
+
+  @override
+  Widget build(BuildContext context) {
+    if (context.hasLargeText) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [first, const SizedBox(height: 12), second],
+      );
+    }
+    return Row(children: [Expanded(child: first), const SizedBox(width: 12), Expanded(child: second)]);
+  }
+}
+
 class LoadError extends StatelessWidget {
   final VoidCallback onRetry;
   const LoadError({super.key, required this.onRetry});

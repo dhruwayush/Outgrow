@@ -18,11 +18,8 @@ class Habit extends HiveObject {
   @HiveField(3)
   final DateTime startDate;
 
-  @HiveField(4)
-  final int currentStreak;
-
-  @HiveField(5)
-  final int bestStreak;
+  // Fields 4 and 5 held streak counters. Streaks are now worked out from the
+  // log (see HabitDays), so don't reuse those numbers.
 
   @HiveField(6)
   final List<DateTime> checkInDates; // Dates where user said "I didn't do it" (Success)
@@ -41,8 +38,6 @@ class Habit extends HiveObject {
     required this.name,
     required this.category,
     required this.startDate,
-    this.currentStreak = 0,
-    this.bestStreak = 0,
     this.checkInDates = const [],
     this.slipDates = const [],
     this.lastActivityDate,
@@ -61,8 +56,6 @@ class Habit extends HiveObject {
   Habit copyWith({
     String? name,
     String? category,
-    int? currentStreak,
-    int? bestStreak,
     List<DateTime>? checkInDates,
     List<DateTime>? slipDates,
     DateTime? lastActivityDate,
@@ -73,8 +66,6 @@ class Habit extends HiveObject {
       name: name ?? this.name,
       category: category ?? this.category,
       startDate: startDate,
-      currentStreak: currentStreak ?? this.currentStreak,
-      bestStreak: bestStreak ?? this.bestStreak,
       checkInDates: checkInDates ?? this.checkInDates,
       slipDates: slipDates ?? this.slipDates,
       lastActivityDate: lastActivityDate ?? this.lastActivityDate,

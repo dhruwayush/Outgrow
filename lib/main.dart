@@ -9,14 +9,16 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'features/habits/model/habit.dart';
 import 'features/habits/model/slip_event.dart';
 
-import 'core/services/notification_service.dart';
+import 'features/habits/model/habit_days.dart';
+import 'features/habits/provider/habits_provider.dart';
+import 'features/reminders/reminder_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Hive.initFlutter();
   Hive.registerAdapter(HabitAdapter());
   Hive.registerAdapter(SlipEventAdapter());
-  final habits = await Hive.openBox<Habit>('habits');
+  await Hive.openBox<Habit>('habits');
   await Hive.openBox('settings');
 
   LicenseRegistry.addLicense(() async* {
@@ -26,17 +28,45 @@ void main() async {
   });
 
   runApp(const ProviderScope(child: OutgrowApp()));
-
-  // After the first frame, so a permission prompt never holds up launch. New
-  // people are asked when they add their first habit.
-  if (habits.isNotEmpty) NotificationService().enableDailyReminder();
 }
 
-class OutgrowApp extends ConsumerWidget {
+class OutgrowApp extends ConsumerStatefulWidget {
   const OutgrowApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<OutgrowApp> createState() => _OutgrowAppState();
+}
+
+class _OutgrowAppState extends ConsumerState<OutgrowApp> {
+  late final AppLifecycleListener _lifecycle;
+  var _today = dateOnly(DateTime.now());
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _onResume);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  /// The app may have been left open overnight, taken to another time zone, or
+  /// had its notifications switched on or off in the phone's settings.
+  void _onResume() {
+    final today = dateOnly(DateTime.now());
+    if (today != _today) {
+      _today = today;
+      ref.invalidate(habitsProvider);
+    }
+    ref.read(reminderProvider.notifier).refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(reminderProvider, (_, _) {}); // Keeps the reminder in step for as long as the app runs.
     final router = ref.watch(routerProvider);
     final themeMode = ref.watch(themeProvider);
     

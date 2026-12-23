@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../core/theme/theme.dart';
 import '../../core/widgets/growth_ring.dart';
 import '../../core/widgets/page_body.dart';
+import '../backup/backup_actions.dart';
 import '../check_in/view/check_in_actions.dart';
 import '../habits/model/habit.dart';
 import '../habits/model/habit_category.dart';
@@ -169,7 +170,11 @@ class _HabitCard extends StatelessWidget {
                         Text(habit.name, style: context.text.titleLarge),
                         const SizedBox(height: 4),
                         Text(
-                          streak == 0 ? 'Ready for a fresh start' : '${countOf(streak, 'clean day')} in a row',
+                          switch (streak) {
+                            0 when habit.missedDays().isNotEmpty => 'Fill in the missing days to pick up your run',
+                            0 => 'Ready for a fresh start',
+                            _ => '${countOf(streak, 'clean day')} in a row',
+                          },
                           style: context.text.bodyMedium,
                         ),
                         if (habit.bestStreak > streak)
@@ -190,11 +195,11 @@ class _HabitCard extends StatelessWidget {
   }
 }
 
-class _NoHabits extends StatelessWidget {
+class _NoHabits extends ConsumerWidget {
   const _NoHabits();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         child: ConstrainedBox(
@@ -218,6 +223,8 @@ class _NoHabits extends StatelessWidget {
                     ),
                     const SizedBox(height: 28),
                     FilledButton(onPressed: () => context.push('/create-habit'), child: const Text('Add a habit')),
+                    const SizedBox(height: 8),
+                    TextButton(onPressed: () => restoreBackup(context, ref), child: const Text('Restore a backup')),
                   ],
                 ),
               ),

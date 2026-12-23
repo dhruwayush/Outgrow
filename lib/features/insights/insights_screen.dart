@@ -30,11 +30,11 @@ class InsightsScreen extends ConsumerWidget {
                     style: context.text.bodyLarge?.copyWith(color: context.muted),
                   ),
                   const SizedBox(height: 24),
-                  _TimeChart(patterns: patterns),
-                  if (patterns.triggers.isNotEmpty) ...[
+                  if (patterns.byTime.any((n) => n > 0)) ...[
+                    _TimeChart(patterns: patterns),
                     const SizedBox(height: 16),
-                    _TriggerChart(patterns: patterns),
                   ],
+                  if (patterns.triggers.isNotEmpty) _TriggerChart(patterns: patterns),
                 ],
               ],
             );

@@ -4,50 +4,53 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/theme.dart';
+import '../../../core/widgets/page_body.dart';
 import '../../habits/model/habit.dart';
 import '../../habits/model/habit_days.dart';
 import '../../habits/provider/habits_provider.dart';
+import '../../habits/view/day_sheet.dart';
 
 /// Streak lengths that earn the full-screen moment. Every other clean day is
 /// marked by the new leaf growing in place.
-const milestoneStreaks = {1, 3, 7, 14, 30, 60, 90, 180, 365};
+const milestoneStreaks = {3, 7, 14, 30, 60, 90, 180, 365};
 
 /// Today's check-in for one habit: two choices, then what was logged and a way
-/// to take it back.
+/// to take it back. Recent days that were missed are offered below.
 class CheckInActions extends ConsumerWidget {
   final Habit habit;
   const CheckInActions({super.key, required this.habit});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mark = habit.markOn(DateTime.now());
+    final today = DateTime.now();
+    final mark = habit.markOn(today);
+    final missed = habit.missedDays();
 
-    return AnimatedSwitcher(
-      duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 250),
-      child: mark == DayMark.none
-          ? Row(
-              key: const ValueKey('ask'),
-              children: [
-                Expanded(
-                  child: OutlinedButton(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AnimatedSwitcher(
+          duration: MediaQuery.disableAnimationsOf(context) ? Duration.zero : const Duration(milliseconds: 250),
+          child: mark == DayMark.none
+              ? ChoicePair(
+                  key: const ValueKey('ask'),
+                  first: OutlinedButton(
                     onPressed: () => context.push('/slip/${habit.id}'),
                     child: const Text('I slipped', textAlign: TextAlign.center),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton(
+                  second: FilledButton(
                     onPressed: () => _logClean(context, ref),
                     child: const Text("I didn't today", textAlign: TextAlign.center),
                   ),
+                )
+              : _Logged(
+                  key: const ValueKey('logged'),
+                  mark: mark,
+                  onUndo: () => ref.read(habitsProvider.notifier).clearDay(habit.id, today),
                 ),
-              ],
-            )
-          : _Logged(
-              key: const ValueKey('logged'),
-              mark: mark,
-              onUndo: () => ref.read(habitsProvider.notifier).undoToday(habit.id),
-            ),
+        ),
+        if (missed.isNotEmpty) _Missed(habit: habit, days: missed),
+      ],
     );
   }
 
@@ -57,9 +60,37 @@ class CheckInActions extends ConsumerWidget {
     if (!context.mounted) return;
 
     final updated = ref.read(habitsProvider).asData?.value.where((h) => h.id == habit.id).firstOrNull;
-    if (updated != null && milestoneStreaks.contains(updated.currentStreak)) {
+    if (updated == null) return;
+    if (updated.cleanDays.length == 1 || milestoneStreaks.contains(updated.currentStreak)) {
       context.push('/success', extra: updated);
     }
+  }
+}
+
+class _Missed extends StatelessWidget {
+  final Habit habit;
+  final List<DateTime> days;
+  const _Missed({required this.habit, required this.days});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              days.length == 1 ? "${dayName(days.single)} isn't logged" : "${days.length} recent days aren't logged",
+              style: context.text.bodyMedium?.copyWith(color: context.muted),
+            ),
+          ),
+          TextButton(
+            onPressed: () => showDaySheet(context, habitId: habit.id, days: days),
+            child: const Text('Fill in'),
+          ),
+        ],
+      ),
+    );
   }
 }
 

@@ -135,7 +135,7 @@ class _HabitDetail extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _Stat(value: habit.bestStreak, label: 'best run'),
-            _Stat(value: habit.checkInDates.length, label: 'clean in total'),
+            _Stat(value: habit.cleanDays.length, label: 'clean in total'),
             _Stat(value: habit.slipDates.length, label: habit.slipDates.length == 1 ? 'slip' : 'slips'),
           ],
         ),
@@ -157,6 +157,7 @@ String _progressLine(Habit habit) {
   final streak = habit.currentStreak;
   final best = habit.bestStreak;
   if (habit.checkInDates.isEmpty && habit.slipDates.isEmpty) return 'Your first clean day grows the first leaf.';
+  if (streak == 0 && habit.missedDays().isNotEmpty) return 'Fill in the missing days to pick up your run.';
   if (streak == 0) return 'Your clean days are still on the ring. Carry on from here.';
   if (streak < best) return '${countOf(best - streak, 'more day')} to match your best run.';
   return streak == 1 ? 'The first leaf is out.' : 'This is your longest run so far.';

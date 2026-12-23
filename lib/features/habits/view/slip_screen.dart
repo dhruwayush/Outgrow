@@ -10,7 +10,10 @@ import '../provider/habits_provider.dart';
 
 class SlipScreen extends ConsumerStatefulWidget {
   final String habitId;
-  const SlipScreen({super.key, required this.habitId});
+
+  /// The day being filled in, or null for today.
+  final DateTime? day;
+  const SlipScreen({super.key, required this.habitId, this.day});
 
   @override
   ConsumerState<SlipScreen> createState() => _SlipScreenState();
@@ -35,6 +38,7 @@ class _SlipScreenState extends ConsumerState<SlipScreen> {
             widget.habitId,
             _triggers.where(_selected.contains).join(', '),
             note: note.isEmpty ? null : note,
+            on: widget.day,
           );
       if (mounted) context.pop();
     } catch (_) {
@@ -49,8 +53,13 @@ class _SlipScreenState extends ConsumerState<SlipScreen> {
   Widget build(BuildContext context) {
     final habit = ref.watch(habitsProvider).asData?.value.where((h) => h.id == widget.habitId).firstOrNull;
     final marks = habit?.recentMarks() ?? const <DayMark>[];
-    // Today as it will look once logged.
-    final preview = [...marks.take(marks.isEmpty ? 0 : marks.length - 1), DayMark.slip];
+    // The ring as it will look once this is logged.
+    final now = DateTime.now();
+    final day = widget.day ?? now;
+    final preview = [
+      for (final (i, mark) in marks.indexed)
+        isSameDay(addDays(now, i + 1 - marks.length), day) ? DayMark.slip : mark,
+    ];
 
     return Scaffold(
       appBar: AppBar(leading: const CloseButton()),
@@ -74,7 +83,7 @@ class _SlipScreenState extends ConsumerState<SlipScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Today adds an amber leaf. Every clean day you have logged stays on the ring.',
+                    '${dayName(day)} adds an amber leaf. Every clean day you have logged stays on the ring.',
                     style: context.text.bodyLarge?.copyWith(color: context.muted),
                   ),
                   const SizedBox(height: 28),

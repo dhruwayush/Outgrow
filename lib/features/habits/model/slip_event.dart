@@ -13,9 +13,15 @@ class SlipEvent extends HiveObject {
   @HiveField(2)
   final String? note;
 
+  /// False when the slip was filled in on a later day, so only the date in
+  /// [date] means anything.
+  @HiveField(3, defaultValue: true)
+  final bool timeKnown;
+
   SlipEvent({
     required this.date,
     required this.triggers,
     this.note,
+    this.timeKnown = true,
   });
 }

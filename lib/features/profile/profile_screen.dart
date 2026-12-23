@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart' hide Badge;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:intl/intl.dart';
 
 import '../../core/theme/theme.dart';
 import '../../core/theme/theme_provider.dart';
 import '../../core/widgets/page_body.dart';
+import '../../core/services/notification_service.dart';
+import '../backup/backup_actions.dart';
 import '../gamification/badges_provider.dart';
+import '../reminders/reminder_provider.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -17,6 +22,16 @@ class ProfileScreen extends ConsumerWidget {
       children: [
         Semantics(header: true, child: Text('Settings', style: context.text.headlineLarge)),
         const SizedBox(height: 24),
+        if (ref.watch(notificationServiceProvider).isSupported) ...[
+          Text('Daily reminder', style: context.text.titleMedium),
+          const SizedBox(height: 12),
+          const _ReminderCard(),
+          const SizedBox(height: 32),
+        ],
+        Text('Your data', style: context.text.titleMedium),
+        const SizedBox(height: 12),
+        const _BackupCard(),
+        const SizedBox(height: 32),
         Text('Appearance', style: context.text.titleMedium),
         const SizedBox(height: 12),
         SegmentedButton<ThemeMode>(
@@ -52,7 +67,7 @@ class ProfileScreen extends ConsumerWidget {
         Text('Fall. Reset. Continue.', style: context.text.titleLarge, textAlign: TextAlign.center),
         const SizedBox(height: 6),
         Text(
-          'Outgrow 1.0.0 · Made with ❤️ by Dhruwayush',
+          'Outgrow 1.1.0 · Made with ❤️ by Dhruwayush',
           style: context.text.bodySmall,
           textAlign: TextAlign.center,
         ),
@@ -63,6 +78,102 @@ class ProfileScreen extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ReminderCard extends ConsumerWidget {
+  const _ReminderCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reminder = ref.watch(reminderProvider);
+
+    return Card(
+      child: Column(
+        children: [
+          SwitchListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            title: Text('Remind me to check in', style: context.text.titleMedium),
+            subtitle: Text("Only on days you haven't logged yet", style: context.text.bodySmall),
+            value: reminder.isOn,
+            onChanged: (on) => _toggle(context, ref, on),
+          ),
+          if (reminder.isOn) ...[
+            const Divider(indent: 16, endIndent: 16),
+            ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              title: Text('Time', style: context.text.titleMedium),
+              trailing: Text(
+                reminder.time.format(context),
+                style: context.text.titleMedium?.copyWith(color: context.colors.primary),
+              ),
+              onTap: () => _pickTime(context, ref, reminder.time),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _toggle(BuildContext context, WidgetRef ref, bool on) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (await ref.read(reminderProvider.notifier).setWanted(on)) return;
+    messenger.showSnackBar(
+      const SnackBar(content: Text("Allow notifications for Outgrow in your phone's settings, then try again.")),
+    );
+  }
+
+  Future<void> _pickTime(BuildContext context, WidgetRef ref, TimeOfDay current) async {
+    final time = await showTimePicker(context: context, initialTime: current, helpText: 'Remind me at');
+    if (time != null) await ref.read(reminderProvider.notifier).setTime(time);
+  }
+}
+
+class _BackupCard extends ConsumerWidget {
+  const _BackupCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Card(
+      child: Column(
+        children: [
+          ValueListenableBuilder(
+            valueListenable: Hive.box('settings').listenable(keys: [lastBackupKey]),
+            builder: (context, _, _) {
+              final last = lastBackup();
+              return ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                leading: Icon(Icons.save_alt, color: context.muted),
+                title: Text('Save a backup', style: context.text.titleMedium),
+                subtitle: Text(
+                  last == null
+                      ? 'Your habits are only on this phone'
+                      : 'Last saved on ${DateFormat('d MMMM').format(last)}',
+                  style: context.text.bodySmall,
+                ),
+                onTap: () => saveBackup(context, ref),
+              );
+            },
+          ),
+          const Divider(indent: 56, endIndent: 16),
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            leading: Icon(Icons.settings_backup_restore, color: context.muted),
+            title: Text('Restore a backup', style: context.text.titleMedium),
+            subtitle: Text("Adds what's in the file and keeps what's here", style: context.text.bodySmall),
+            onTap: () => restoreBackup(context, ref),
+          ),
+          const Divider(indent: 16, endIndent: 16),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            child: Text(
+              'Backups include your slip notes and are not locked, so keep the file somewhere private.',
+              style: context.text.bodySmall,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -1,4 +1,5 @@
 import '../habits/model/habit.dart';
+import '../habits/model/habit_days.dart';
 
 /// What all logged slips, across habits, have in common.
 class SlipPatterns {
@@ -15,7 +16,7 @@ class SlipPatterns {
   /// Most common first.
   final List<(String, int)> triggers;
 
-  /// Counts in the order of [timesOfDay].
+  /// Counts in the order of [timesOfDay], leaving out slips filled in later.
   final List<int> byTime;
 
   const SlipPatterns._(this.slips, this.cleanDays, this.triggers, this.byTime);
@@ -27,7 +28,7 @@ class SlipPatterns {
 
     for (final event in habits.expand((h) => h.slipEvents)) {
       slips++;
-      byTime[_timeIndex(event.date.hour)]++;
+      if (event.timeKnown) byTime[_timeIndex(event.date.hour)]++;
       for (final trigger in event.triggers.split(', ').where((t) => t.isNotEmpty)) {
         counts[trigger] = (counts[trigger] ?? 0) + 1;
       }
@@ -35,7 +36,7 @@ class SlipPatterns {
 
     return SlipPatterns._(
       slips,
-      habits.fold(0, (sum, h) => sum + h.checkInDates.length),
+      habits.fold(0, (sum, h) => sum + h.cleanDays.length),
       [for (final e in counts.entries) (e.key, e.value)]..sort((a, b) => b.$2.compareTo(a.$2)),
       byTime,
     );

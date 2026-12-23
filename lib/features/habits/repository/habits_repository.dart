@@ -21,6 +21,11 @@ class HabitsRepository {
     await box.put(habit.id, habit); // Hive update is same as put with same key
   }
 
+  Future<void> putAll(List<Habit> habits) async {
+    final box = await _box;
+    await box.putAll({for (final habit in habits) habit.id: habit});
+  }
+
   Future<void> deleteHabit(String id) async {
     final box = await _box;
     await box.delete(id);
