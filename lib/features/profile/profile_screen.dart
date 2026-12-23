@@ -110,6 +110,19 @@ class _ReminderCard extends ConsumerWidget {
               ),
               onTap: () => _pickTime(context, ref, reminder.time),
             ),
+            if (!reminder.onTime) ...[
+              const Divider(indent: 16, endIndent: 16),
+              ListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                title: Text('Make it arrive on time', style: context.text.titleMedium),
+                subtitle: Text(
+                  'To save battery, your phone may hold it for up to an hour. Allow alarms to stop that.',
+                  style: context.text.bodySmall,
+                ),
+                trailing: Icon(Icons.open_in_new, size: 20, color: context.muted),
+                onTap: () => ref.read(reminderProvider.notifier).askToBeOnTime(),
+              ),
+            ],
           ],
         ],
       ),

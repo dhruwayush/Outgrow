@@ -40,6 +40,19 @@ class NotificationService {
     return await _android?.requestNotificationsPermission() ?? false;
   }
 
+  /// Whether the reminder can arrive at the minute. If not, Android may hold it
+  /// for up to an hour to save battery.
+  Future<bool> isOnTime() async {
+    await _init();
+    return await _android?.canScheduleExactNotifications() ?? false;
+  }
+
+  /// Opens the phone's setting for on-time alarms.
+  Future<void> requestOnTime() async {
+    await _init();
+    await _android?.requestExactAlarmsPermission();
+  }
+
   /// Shows the reminder at [first] and at the same time every day after.
   Future<void> scheduleDaily(DateTime first) async {
     await _init();
@@ -56,9 +69,9 @@ class NotificationService {
           color: Color(0xFF2D6A4A),
         ),
       ),
-      // May arrive a few minutes late, but needs no exact-alarm permission,
-      // which Android 14 and later withhold by default.
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      // Asking for an exact alarm without permission would schedule nothing.
+      androidScheduleMode:
+          await isOnTime() ? AndroidScheduleMode.exactAllowWhileIdle : AndroidScheduleMode.inexactAllowWhileIdle,
       uiLocalNotificationDateInterpretation: UILocalNotificationDateInterpretation.absoluteTime,
       matchDateTimeComponents: DateTimeComponents.time,
     );

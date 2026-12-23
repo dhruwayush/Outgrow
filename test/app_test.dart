@@ -34,6 +34,7 @@ class _MemoryRepository implements HabitsRepository {
 class _FakeNotifications extends NotificationService {
   bool allowed;
   int asked = 0;
+  bool onTime = true;
   DateTime? next;
   _FakeNotifications({this.allowed = true});
 
@@ -47,6 +48,10 @@ class _FakeNotifications extends NotificationService {
     return allowed;
   }
 
+  @override
+  Future<bool> isOnTime() async => onTime;
+  @override
+  Future<void> requestOnTime() async => onTime = true;
   @override
   Future<void> scheduleDaily(DateTime first) async => next = first;
   @override
@@ -259,6 +264,17 @@ void main() {
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
     expect((phone.next!.hour, phone.next!.minute), (21, 15));
+  });
+
+  testWidgets('on-time delivery is offered only while the phone withholds it', (tester) async {
+    final phone = _FakeNotifications()..onTime = false;
+    await _open(tester, [_smoking()], notifications: phone);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Make it arrive on time'));
+    await tester.pumpAndSettle();
+    expect(phone.onTime, isTrue);
+    expect(find.text('Make it arrive on time'), findsNothing);
   });
 
   testWidgets('blocked notifications show the reminder as off and say why', (tester) async {

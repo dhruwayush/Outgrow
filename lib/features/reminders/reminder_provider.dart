@@ -17,12 +17,19 @@ class Reminder {
   /// Whether the phone lets Outgrow show notifications.
   final bool allowed;
 
-  const Reminder({required this.wanted, required this.time, required this.allowed});
+  /// Whether it arrives at the minute rather than up to an hour late.
+  final bool onTime;
+
+  const Reminder({required this.wanted, required this.time, required this.allowed, required this.onTime});
 
   bool get isOn => wanted && allowed;
 
-  Reminder copyWith({bool? wanted, TimeOfDay? time, bool? allowed}) =>
-      Reminder(wanted: wanted ?? this.wanted, time: time ?? this.time, allowed: allowed ?? this.allowed);
+  Reminder copyWith({bool? wanted, TimeOfDay? time, bool? allowed, bool? onTime}) => Reminder(
+        wanted: wanted ?? this.wanted,
+        time: time ?? this.time,
+        allowed: allowed ?? this.allowed,
+        onTime: onTime ?? this.onTime,
+      );
 }
 
 /// When the reminder should next show, or null if there is nothing to ask
@@ -55,6 +62,7 @@ class ReminderNotifier extends Notifier<Reminder> {
       wanted: _box.get(_wantedKey, defaultValue: true) as bool,
       time: minutes == null ? Reminder.defaultTime : TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
       allowed: false,
+      onTime: true, // Until the phone says otherwise.
     );
   }
 
@@ -87,14 +95,25 @@ class ReminderNotifier extends Notifier<Reminder> {
     return state.allowed;
   }
 
+  /// Opens the phone's setting that lets the reminder arrive at the minute.
+  Future<void> askToBeOnTime() async {
+    try {
+      await _service.requestOnTime();
+    } catch (e) {
+      debugPrint('On-time alarm request failed: $e');
+    }
+    await refresh();
+  }
+
   /// Brings the scheduled reminder in line with the settings, the habits and the
   /// phone's current time zone. Runs one at a time so the latest state wins.
   Future<void> refresh() => _queue = _queue.then((_) async {
         if (!_service.isSupported || !ref.mounted) return;
         try {
           final allowed = await _service.isAllowed();
+          final onTime = await _service.isOnTime();
           if (!ref.mounted) return;
-          state = state.copyWith(allowed: allowed);
+          state = state.copyWith(allowed: allowed, onTime: onTime);
 
           final habits = ref.read(habitsProvider).asData?.value;
           if (habits == null) return; // Still loading, or failed: leave it as it is.
