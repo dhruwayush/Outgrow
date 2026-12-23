@@ -1,319 +1,217 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_fonts/google_fonts.dart';
+
 import '../../core/theme/theme.dart';
+import '../../core/widgets/growth_ring.dart';
+import '../../core/widgets/page_body.dart';
+import '../habits/model/habit_days.dart';
 import '../habits/provider/habits_provider.dart';
+import 'slip_patterns.dart';
 
 class InsightsScreen extends ConsumerWidget {
   const InsightsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final habitsAsync = ref.watch(habitsProvider);
+    return ref.watch(habitsProvider).when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) => LoadError(onRetry: () => ref.invalidate(habitsProvider)),
+          data: (habits) {
+            final patterns = SlipPatterns.of(habits);
+            return PageBody(
+              children: [
+                Semantics(header: true, child: Text('Insights', style: context.text.headlineLarge)),
+                const SizedBox(height: 8),
+                if (patterns.slips == 0)
+                  _NothingYet(cleanDays: patterns.cleanDays)
+                else ...[
+                  Text(
+                    '${countOf(patterns.cleanDays, 'clean day')} and ${countOf(patterns.slips, 'slip')} logged so far.',
+                    style: context.text.bodyLarge?.copyWith(color: context.muted),
+                  ),
+                  const SizedBox(height: 24),
+                  _TimeChart(patterns: patterns),
+                  if (patterns.triggers.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    _TriggerChart(patterns: patterns),
+                  ],
+                ],
+              ],
+            );
+          },
+        );
+  }
+}
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-               Text(
-                "Patterns",
-                style: GoogleFonts.merriweather(
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textMain,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                "Understand your triggers to outgrow them.",
-                style: GoogleFonts.manrope(
-                  fontSize: 14,
-                  color: AppColors.textMuted,
-                ),
-              ),
-              const SizedBox(height: 32),
+class _ChartCard extends StatelessWidget {
+  final String title;
+  final String caption;
+  final Widget child;
+  const _ChartCard({required this.title, required this.caption, required this.child});
 
-              habitsAsync.when(
-                data: (habits) {
-                  if (habits.isEmpty) {
-                    return const Center(child: Text("No data yet."));
-                  }
-
-                  // 1. Calculate Top Triggers
-                  final Map<String, int> triggerCounts = {};
-                  int totalSlips = 0;
-                  
-                  for (var habit in habits) {
-                     for (var event in habit.slipEvents) {
-                        totalSlips++;
-                        final triggers = event.triggers.split(', ');
-                        for (var t in triggers) {
-                           if (t.isNotEmpty) {
-                             triggerCounts[t] = (triggerCounts[t] ?? 0) + 1;
-                           }
-                        }
-                     }
-                  }
-
-                  if (totalSlips == 0) {
-                     return _EmptyState();
-                  }
-
-                  final sortedTriggers = triggerCounts.entries.toList()
-                    ..sort((a, b) => b.value.compareTo(a.value));
-                  
-                  final topTrigger = sortedTriggers.isNotEmpty ? sortedTriggers.first : null;
-
-                  // 2. Calculate High Risk Time
-                  final Map<String, int> timeBuckets = {
-                    'Morning (6am-12pm)': 0,
-                    'Afternoon (12pm-5pm)': 0,
-                    'Evening (5pm-9pm)': 0,
-                    'Night (9pm-6am)': 0,
-                  };
-
-                  for (var habit in habits) {
-                    for (var event in habit.slipEvents) {
-                      final hour = event.date.hour;
-                      if (hour >= 6 && hour < 12) {
-                        timeBuckets['Morning (6am-12pm)'] = (timeBuckets['Morning (6am-12pm)'] ?? 0) + 1;
-                      } else if (hour >= 12 && hour < 17) {
-                        timeBuckets['Afternoon (12pm-5pm)'] = (timeBuckets['Afternoon (12pm-5pm)'] ?? 0) + 1;
-                      } else if (hour >= 17 && hour < 21) {
-                         timeBuckets['Evening (5pm-9pm)'] = (timeBuckets['Evening (5pm-9pm)'] ?? 0) + 1;
-                      } else {
-                         timeBuckets['Night (9pm-6am)'] = (timeBuckets['Night (9pm-6am)'] ?? 0) + 1;
-                      }
-                    }
-                  }
-                  
-                  final sortedTimes = timeBuckets.entries.toList()
-                    ..sort((a, b) => b.value.compareTo(a.value));
-                  final topTime = sortedTimes.isNotEmpty && sortedTimes.first.value > 0 ? sortedTimes.first : null;
-
-
-                  return Column(
-                    children: [
-                      Row(
-                        children: [
-                          if (topTrigger != null)
-                            Expanded(
-                              child: _PatternCard(
-                                title: "Top Trigger",
-                                content: topTrigger.key,
-                                subContent: "${topTrigger.value} slips",
-                                icon: Icons.warning_amber_rounded,
-                                color: Colors.orangeAccent,
-                              ),
-                            ),
-                          if (topTrigger != null && topTime != null)
-                            const SizedBox(width: 12),
-                          if (topTime != null)
-                            Expanded(
-                              child: _PatternCard(
-                                title: "Risk Time",
-                                content: topTime.key.split(' ').first, // Just 'Afternoon'
-                                subContent: topTime.key.substring(topTime.key.indexOf('(')), // (12pm-5pm)
-                                icon: Icons.access_time,
-                                color: Colors.purpleAccent,
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      
-                      _SectionHeader(title: "All Triggers"),
-                      const SizedBox(height: 16),
-                      ...sortedTriggers.map((e) => _TriggerRow(trigger: e.key, count: e.value, total: totalSlips)),
-
-                      const SizedBox(height: 32),
-                       _PatternCard(
-                          title: "Wins vs Slips",
-                          content: "You have ${habits.map((h) => h.checkInDates.length).fold(0, (a, b) => a + b)} clean days recorded.",
-                          subContent: "Keep going.",
-                          icon: Icons.emoji_events_outlined,
-                          color: AppColors.primary,
-                          fullWidth: true,
-                        ),
-                    ],
-                  );
-                },
-                loading: () => const CircularProgressIndicator(),
-                error: (e, _) => Text("Error: $e"),
-              ),
-            ],
-          ),
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(title, style: context.text.titleLarge),
+            const SizedBox(height: 2),
+            Text(caption, style: context.text.bodySmall),
+            const SizedBox(height: 20),
+            child,
+          ],
         ),
       ),
     );
   }
 }
 
-class _EmptyState extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        children: [
-          Icon(Icons.query_stats, size: 48, color: AppColors.textMuted.withValues(alpha: 0.3)),
-          const SizedBox(height: 16),
-          Text(
-            "No patterns yet.",
-            style: GoogleFonts.manrope(
-              fontSize: 16,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textMain,
-            ),
-          ),
-          const SizedBox(height: 8),
-           Text(
-            "Track your habits and slips to see insights here.",
-            textAlign: TextAlign.center,
-            style: GoogleFonts.manrope(
-              fontSize: 14,
-              color: AppColors.textMuted,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+class _TimeChart extends StatelessWidget {
+  static const _plotHeight = 112.0;
 
-class _PatternCard extends StatelessWidget {
-  final String title;
-  final String content;
-  final String? subContent;
-  final IconData icon;
-  final Color color;
-  final bool fullWidth;
-
-  const _PatternCard({
-    required this.title, 
-    required this.content, 
-    this.subContent,
-    required this.icon, 
-    required this.color,
-    this.fullWidth = false,
-  });
+  final SlipPatterns patterns;
+  const _TimeChart({required this.patterns});
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-       decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column( // changed Row to Column for better fit in grid, or logic to adapt
+    final peak = patterns.peakTime;
+    final most = patterns.byTime.reduce((a, b) => a > b ? a : b);
+    const times = SlipPatterns.timesOfDay;
+
+    return _ChartCard(
+      title: peak == null ? 'When slips happen' : 'Most slips come ${_inThe(times[peak].label)}',
+      caption: 'Slips by the time you logged them',
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, color: color, size: 28),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            title,
-            style: GoogleFonts.manrope(
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
-              color: AppColors.textMuted,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            content,
-            style: GoogleFonts.merriweather(
-              fontSize: 16, // Smaller font if in grid
-              fontWeight: FontWeight.bold,
-              color: AppColors.textMain,
-            ),
-          ),
-          if (subContent != null) ...[
-            const SizedBox(height: 4),
-            Text(
-              subContent!,
-              style: GoogleFonts.manrope(
-                fontSize: 12,
-                color: AppColors.textMuted,
+          for (final (i, time) in times.indexed)
+            Expanded(
+              child: Semantics(
+                label: '${time.label}, ${countOf(patterns.byTime[i], 'slip')}',
+                excludeSemantics: true,
+                child: Column(
+                  children: [
+                    Container(
+                      height: _plotHeight + 24,
+                      alignment: Alignment.bottomCenter,
+                      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: context.colors.outlineVariant))),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text('${patterns.byTime[i]}', style: context.text.labelLarge, textScaler: TextScaler.noScaling),
+                          const SizedBox(height: 4),
+                          Container(
+                            width: 24,
+                            height: _plotHeight * 0.9 * patterns.byTime[i] / most,
+                            decoration: BoxDecoration(
+                              color: context.leaves.slip,
+                              borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    FittedBox(fit: BoxFit.scaleDown, child: Text(time.label, style: context.text.labelSmall, textScaler: TextScaler.noScaling)),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        time.hours,
+                        style: context.text.labelSmall?.copyWith(color: context.muted),
+                        textScaler: TextScaler.noScaling,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ]
         ],
       ),
     );
   }
+
+  static String _inThe(String time) => time == 'Night' ? 'at night' : 'in the ${time.toLowerCase()}';
 }
 
-class _TriggerRow extends StatelessWidget {
-  final String trigger;
-  final int count;
-  final int total;
-
-  const _TriggerRow({required this.trigger, required this.count, required this.total});
+class _TriggerChart extends StatelessWidget {
+  final SlipPatterns patterns;
+  const _TriggerChart({required this.patterns});
 
   @override
   Widget build(BuildContext context) {
-    final percentage = (count / total);
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12.0),
+    final top = patterns.topTrigger;
+    final most = patterns.triggers.first.$2;
+
+    return _ChartCard(
+      title: top == null ? 'What sets them off' : '$top comes up most',
+      caption: 'Times you picked each trigger',
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(trigger, style: GoogleFonts.manrope(fontWeight: FontWeight.w600)),
-              Text("$count times", style: GoogleFonts.manrope(color: AppColors.textMuted, fontSize: 12)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          LinearProgressIndicator(
-            value: percentage,
-            backgroundColor: AppColors.warmBeige,
-            valueColor: AlwaysStoppedAnimation(AppColors.primary),
-            borderRadius: BorderRadius.circular(4),
-          ),
+          for (final (trigger, count) in patterns.triggers)
+            MergeSemantics(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text(trigger, style: context.text.labelLarge)),
+                        Text('$count', style: context.text.labelLarge),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    FractionallySizedBox(
+                      widthFactor: count / most,
+                      child: Container(
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: context.leaves.slip,
+                          borderRadius: const BorderRadius.horizontal(right: Radius.circular(4)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
         ],
       ),
     );
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  final String title;
-  const _SectionHeader({required this.title});
+class _NothingYet extends StatelessWidget {
+  final int cleanDays;
+  const _NothingYet({required this.cleanDays});
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      title.toUpperCase(),
-      style: GoogleFonts.manrope(
-        fontSize: 12,
-        fontWeight: FontWeight.bold,
-        letterSpacing: 1.2,
-        color: AppColors.textMuted,
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 40),
+      child: Column(
+        children: [
+          GrowthRing(
+            marks: List.filled(cleanDays.clamp(0, GrowthRing.slots), DayMark.clean),
+            size: 160,
+            semanticLabel: '',
+          ),
+          const SizedBox(height: 24),
+          Text(
+            cleanDays == 0 ? 'Nothing logged yet' : 'No slips to learn from yet',
+            style: context.text.titleLarge,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'If you log a slip, the time of day and what set it off show up here.',
+            style: context.text.bodyLarge?.copyWith(color: context.muted),
+            textAlign: TextAlign.center,
+          ),
+        ],
       ),
     );
   }

@@ -10,6 +10,17 @@ class NotificationService {
 
   final FlutterLocalNotificationsPlugin flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
 
+  /// Asks for permission if it hasn't been settled yet, then schedules the
+  /// daily check-in. Reminders are optional, so failures never reach the UI.
+  Future<void> enableDailyReminder() async {
+    try {
+      await init();
+      await scheduleDailyNotification();
+    } catch (e) {
+      debugPrint('Daily reminder not scheduled: $e');
+    }
+  }
+
   Future<void> init() async {
     if (kIsWeb) return; // Skip on Web
 

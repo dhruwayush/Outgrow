@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/theme/theme.dart';
 import 'core/theme/theme_provider.dart';
@@ -14,22 +16,20 @@ void main() async {
   await Hive.initFlutter();
   Hive.registerAdapter(HabitAdapter());
   Hive.registerAdapter(SlipEventAdapter());
-  await Hive.openBox<Habit>('habits');
+  final habits = await Hive.openBox<Habit>('habits');
   await Hive.openBox('settings');
-  
-  // Notifications
-  final notificationService = NotificationService();
-  try {
-    // Only init notifications if not on web, or handle web gracefully
-    // Since we don't have kIsWeb imported here easily without adding it, let's rely on the service to handle it or just try/catch the whole block.
-    // Ideally we import flutter/foundation.
-    await notificationService.init();
-    await notificationService.scheduleDailyNotification();
-  } catch (e) {
-    debugPrint("Notification Init Failed: $e");
-  }
+
+  LicenseRegistry.addLicense(() async* {
+    for (final font in ['gabarito', 'manrope']) {
+      yield LicenseEntryWithLineBreaks([font], await rootBundle.loadString('assets/fonts/OFL-$font.txt'));
+    }
+  });
 
   runApp(const ProviderScope(child: OutgrowApp()));
+
+  // After the first frame, so a permission prompt never holds up launch. New
+  // people are asked when they add their first habit.
+  if (habits.isNotEmpty) NotificationService().enableDailyReminder();
 }
 
 class OutgrowApp extends ConsumerWidget {
@@ -41,12 +41,17 @@ class OutgrowApp extends ConsumerWidget {
     final themeMode = ref.watch(themeProvider);
     
     return MaterialApp.router(
-      title: 'Habit Exit Tracker',
+      title: 'Outgrow',
       theme: AppTheme.lightTheme,
       darkTheme: AppTheme.darkTheme,
       themeMode: themeMode,
       routerConfig: router,
       debugShowCheckedModeBanner: false,
+      // Pages without an app bar still need status bar icons that show up.
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: Theme.of(context).brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        child: child!,
+      ),
     );
   }
 }

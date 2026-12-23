@@ -15,20 +15,13 @@ class ThemeNotifier extends Notifier<ThemeMode> {
     return ThemeMode.system;
   }
 
-  void toggleTheme() {
+  void setMode(ThemeMode mode) {
+    state = mode;
     final box = Hive.box('settings');
-    if (state == ThemeMode.light) {
-      state = ThemeMode.dark;
-      box.put('theme_mode', 'dark');
+    if (mode == ThemeMode.system) {
+      box.delete('theme_mode');
     } else {
-      state = ThemeMode.light;
-      box.put('theme_mode', 'light');
+      box.put('theme_mode', mode.name);
     }
-  }
-
-  void setSystem() {
-    state = ThemeMode.system;
-    final box = Hive.box('settings');
-    box.delete('theme_mode');
   }
 }

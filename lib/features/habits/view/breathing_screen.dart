@@ -1,8 +1,22 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
+
 import '../../../core/theme/theme.dart';
 
+enum _Phase {
+  inhale('Breathe in', 4),
+  hold('Hold', 7),
+  exhale('Breathe out', 8);
+
+  final String label;
+  final int seconds;
+  const _Phase(this.label, this.seconds);
+}
+
+/// Four rounds of 4-7-8 breathing, led by a flower that opens and closes.
 class BreathingScreen extends StatefulWidget {
   const BreathingScreen({super.key});
 
@@ -11,41 +25,26 @@ class BreathingScreen extends StatefulWidget {
 }
 
 class _BreathingScreenState extends State<BreathingScreen> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-  String _instructionText = "Breathe In";
-  
+  static const _rounds = 4;
+  static final _roundSeconds = _Phase.values.fold(0, (sum, p) => sum + p.seconds);
+
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: Duration(seconds: _roundSeconds * _rounds),
+    // The motion is the instruction here, so it keeps real time regardless.
+    animationBehavior: AnimationBehavior.preserve,
+  );
+  _Phase? _lastPhase;
+
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(vsync: this);
-    _scaleAnimation = Tween<double>(begin: 1.0, end: 1.5).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-    
-    _startBreathingCycle();
-  }
-  
-  void _startBreathingCycle() async {
-    while (mounted) {
-      // 1. Inhale (4s)
-      setState(() => _instructionText = "Breathe In");
-      await _controller.animateTo(1.0, duration: const Duration(seconds: 4));
-      
-      if (!mounted) break;
-
-      // 2. Hold (7s)
-      setState(() => _instructionText = "Hold");
-      await Future.delayed(const Duration(seconds: 7));
-      
-      if (!mounted) break;
-
-      // 3. Exhale (8s)
-      setState(() => _instructionText = "Breathe Out");
-      await _controller.animateTo(0.0, duration: const Duration(seconds: 8));
-      
-       if (!mounted) break;
-    }
+    _controller
+      ..addListener(_onTick)
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed) setState(() {});
+      })
+      ..forward();
   }
 
   @override
@@ -53,81 +52,146 @@ class _BreathingScreenState extends State<BreathingScreen> with SingleTickerProv
     _controller.dispose();
     super.dispose();
   }
-  
+
+  /// A tap on each change of phase, so it can be followed with eyes closed.
+  void _onTick() {
+    final phase = _position.phase;
+    if (phase != _lastPhase) {
+      _lastPhase = phase;
+      HapticFeedback.lightImpact();
+    }
+  }
+
+  ({int round, _Phase phase, double progress}) get _position {
+    final elapsed = _controller.value * _roundSeconds * _rounds;
+    final round = math.min(elapsed ~/ _roundSeconds, _rounds - 1);
+    var inRound = elapsed - round * _roundSeconds;
+    for (final phase in _Phase.values) {
+      if (inRound < phase.seconds) return (round: round, phase: phase, progress: inRound / phase.seconds);
+      inRound -= phase.seconds;
+    }
+    return (round: round, phase: _Phase.exhale, progress: 1);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFF0FDFA),
-      body: Stack(
-        children: [
-          // Close button
-          Positioned(
-            top: 40,
-            left: 20,
-            child: IconButton(
-              icon: const Icon(Icons.close, color: AppColors.textMain),
-              onPressed: () => context.pop(),
-            ),
-          ),
-          
-          Center(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 500),
-                  child: Text(
-                    _instructionText,
-                    key: ValueKey(_instructionText),
-                    style: GoogleFonts.merriweather(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textMain,
-                    ),
-                  ),
-                ),
+    final finished = _controller.isCompleted;
+    final title = context.text.headlineLarge?.copyWith(color: AppTheme.onDeepForest);
+    final caption = context.text.bodyLarge?.copyWith(color: AppTheme.onDeepForestMuted);
 
-                const SizedBox(height: 60),
+    return AnnotatedRegion(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppTheme.deepForest,
+        body: SafeArea(
+          child: Column(
+            children: [
+              const Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(padding: EdgeInsets.all(4), child: CloseButton(color: AppTheme.onDeepForest)),
+              ),
+              Expanded(
+                child: AnimatedBuilder(
+                  animation: _controller,
+                  builder: (context, _) {
+                    final (:round, :phase, :progress) = _position;
+                    final eased = Curves.easeInOutSine.transform(progress);
+                    final open = switch (phase) {
+                      _Phase.inhale => eased,
+                      _Phase.hold => 1.0,
+                      _Phase.exhale => 1 - eased,
+                    };
+                    final secondsLeft = math.max(1, (phase.seconds * (1 - progress)).ceil());
 
-                // Breathing Circle
-                AnimatedBuilder(
-                  animation: _scaleAnimation,
-                  builder: (context, child) {
-                    return Container(
-                      width: 200 * _scaleAnimation.value,
-                      height: 200 * _scaleAnimation.value,
-                      decoration: BoxDecoration(
-                        color: Colors.blueAccent.withValues(alpha: 0.2),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Center(
-                        child: Container(
-                          width: 150 * _scaleAnimation.value,
-                          height: 150 * _scaleAnimation.value,
-                          decoration: const BoxDecoration(
-                            color: Colors.blueAccent,
-                            shape: BoxShape.circle,
+                    return Column(
+                      children: [
+                        const Spacer(),
+                        Semantics(
+                          liveRegion: true,
+                          child: Text(finished ? 'Nicely done.' : phase.label, style: title),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(finished ? 'Four rounds complete' : 'Round ${round + 1} of $_rounds', style: caption),
+                        const SizedBox(height: 24),
+                        Flexible(
+                          flex: 6,
+                          child: AspectRatio(
+                            aspectRatio: 1,
+                            child: CustomPaint(
+                              painter: _FlowerPainter(open: open),
+                              child: finished
+                                  ? null
+                                  : Center(
+                                      child: ExcludeSemantics(
+                                        child: Text(
+                                          '$secondsLeft',
+                                          textScaler: TextScaler.noScaling,
+                                          style: context.text.displayMedium?.copyWith(color: AppTheme.deepForest),
+                                        ),
+                                      ),
+                                    ),
+                            ),
                           ),
                         ),
-                      ),
+                        const Spacer(),
+                      ],
                     );
                   },
                 ),
-                
-                const SizedBox(height: 80),
-                
-                 Text(
-                  "Focus on your breath.",
-                  style: GoogleFonts.manrope(
-                    fontSize: 16,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ],
-            ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(AppTheme.gutter, 8, AppTheme.gutter, 16),
+                child: finished
+                    ? FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppTheme.onDeepForest,
+                          foregroundColor: AppTheme.deepForest,
+                        ),
+                        onPressed: () => context.pop(),
+                        child: const Text('Done'),
+                      )
+                    : Text("Close your eyes if you like. You'll feel a tap at each change.", style: caption, textAlign: TextAlign.center),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
+}
+
+class _FlowerPainter extends CustomPainter {
+  /// 0 is a closed bud, 1 a flower in full bloom.
+  final double open;
+  const _FlowerPainter({required this.open});
+
+  static const _petals = 10;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = size.center(Offset.zero);
+    final reach = size.shortestSide * (0.24 + 0.23 * open);
+    final width = reach * 0.42;
+
+    final petal = Path()
+      ..moveTo(0, 0)
+      ..cubicTo(reach * 0.3, -width, reach * 0.75, -width * 0.8, reach, 0)
+      ..cubicTo(reach * 0.75, width * 0.8, reach * 0.3, width, 0, 0)
+      ..close();
+    final paint = Paint()..color = AppTheme.deepForestLeaf.withValues(alpha: 0.42);
+
+    for (var i = 0; i < _petals; i++) {
+      canvas
+        ..save()
+        ..translate(center.dx, center.dy)
+        // A slight turn as it opens, like a bud unfurling.
+        ..rotate(i * 2 * math.pi / _petals - math.pi / 2 + open * 0.3)
+        ..drawPath(petal, paint)
+        ..restore();
+    }
+    canvas.drawCircle(center, size.shortestSide * 0.13, Paint()..color = AppTheme.onDeepForest);
+  }
+
+  @override
+  bool shouldRepaint(_FlowerPainter old) => old.open != open;
 }

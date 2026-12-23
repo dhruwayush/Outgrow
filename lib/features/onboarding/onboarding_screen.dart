@@ -1,174 +1,151 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:hive_flutter/hive_flutter.dart';
-import '../../core/theme/theme.dart';
 
-class OnboardingScreen extends ConsumerStatefulWidget {
+import '../../core/theme/theme.dart';
+import '../../core/widgets/growth_ring.dart';
+import '../../core/widgets/page_body.dart';
+import '../habits/model/habit_days.dart';
+
+class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});
 
   @override
-  ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
+  State<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
-class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
-  final PageController _pageController = PageController();
-  int _currentPage = 0;
+class _OnboardingScreenState extends State<OnboardingScreen> {
+  static final _pages = [
+    (
+      marks: List.filled(12, DayMark.clean),
+      title: "Track the days you didn't.",
+      body: 'Every day you go without the habit grows a leaf. Thirty days fill the ring.',
+    ),
+    (
+      marks: [for (var i = 0; i < 21; i++) i == 12 ? DayMark.slip : DayMark.clean],
+      title: "A slip doesn't start you over.",
+      body: 'It adds one amber leaf. The rest of your ring stays, and the next leaf grows after it.',
+    ),
+    (
+      marks: List.filled(30, DayMark.clean),
+      title: 'Urges pass. Wait this one out.',
+      body: 'When one hits, start the three-minute timer from the top of Today.',
+    ),
+  ];
+
+  final _pageController = PageController();
+  int _page = 0;
+
+  bool get _isLast => _page == _pages.length - 1;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _next() {
+    if (_isLast) {
+      _finish();
+    } else if (MediaQuery.disableAnimationsOf(context)) {
+      _pageController.jumpToPage(_page + 1);
+    } else {
+      _pageController.nextPage(duration: const Duration(milliseconds: 350), curve: Curves.easeInOutCubic);
+    }
+  }
+
+  /// Straight on to the first habit; closing that screen lands on Today.
+  Future<void> _finish() async {
+    await Hive.box('settings').put('onboarding_seen', true);
+    if (mounted) context.go('/create-habit');
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
       body: SafeArea(
         child: Column(
           children: [
+            Align(
+              alignment: Alignment.centerRight,
+              child: Visibility(
+                visible: !_isLast,
+                maintainSize: true,
+                maintainAnimation: true,
+                maintainState: true,
+                child: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: TextButton(onPressed: _finish, child: const Text('Skip')),
+                ),
+              ),
+            ),
             Expanded(
               child: PageView(
                 controller: _pageController,
-                onPageChanged: (index) {
-                  setState(() {
-                    _currentPage = index;
-                  });
-                },
-                children: const [
-                  OnboardingPage(
-                    title: "You’re not building habits.\nYou’re exiting them.",
-                    subtitle: "Progress isn’t perfection.",
-                    icon: Icons.spa_outlined,
-                  ),
-                  OnboardingPage(
-                    title: "Track the days you didn’t.",
-                    subtitle: "✔ Clean days\n↺ Relapse allowed\n🧠 Learn patterns",
-                    icon: Icons.calendar_today_outlined,
-                  ),
-                  OnboardingPage(
-                    title: "Slip-ups are part of\nthe process.",
-                    subtitle: "This app won’t shame you.",
-                    icon: Icons.check_circle_outline,
-                    isLastPage: true,
-                  ),
+                onPageChanged: (page) => setState(() => _page = page),
+                children: [
+                  for (final page in _pages) _OnboardingPage(marks: page.marks, title: page.title, body: page.body),
                 ],
               ),
             ),
-            
-            // Indicators
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(3, (index) => 
-                Container(
-                  margin: const EdgeInsets.symmetric(horizontal: 4),
-                  width: _currentPage == index ? 24 : 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: _currentPage == index ? AppColors.primary : AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                )
-              ),
-            ),
-            const SizedBox(height: 32),
-            
-            // Button
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
-              child: _currentPage == 2
-                  ? ElevatedButton(
-                      onPressed: _completeOnboarding,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size(double.infinity, 56),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                        elevation: 0,
-                      ),
-                      child: Text(
-                        "Get Started",
-                        style: GoogleFonts.manrope(fontSize: 18, fontWeight: FontWeight.bold),
-                      ),
-                    )
-                  : TextButton(
-                      onPressed: () {
-                        _pageController.nextPage(
-                          duration: const Duration(milliseconds: 300),
-                          curve: Curves.easeInOut,
-                        );
-                      },
-                      child: Text(
-                        "Next",
-                        style: GoogleFonts.manrope(
-                          fontSize: 18, 
-                          color: AppColors.textMain,
-                          fontWeight: FontWeight.w600,
-                        ),
+            Semantics(
+              label: 'Page ${_page + 1} of ${_pages.length}',
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  for (var i = 0; i < _pages.length; i++)
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      width: i == _page ? 24 : 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: i == _page ? context.colors.primary : context.colors.outlineVariant,
+                        borderRadius: BorderRadius.circular(4),
                       ),
                     ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            BottomAction(
+              child: FilledButton(onPressed: _next, child: Text(_isLast ? 'Add your first habit' : 'Next')),
             ),
           ],
         ),
       ),
     );
   }
-
-  Future<void> _completeOnboarding() async {
-    // Save state
-    var box = await Hive.openBox('settings');
-    await box.put('onboarding_seen', true);
-    
-    if (mounted) {
-      context.go('/');
-    }
-  }
 }
 
-class OnboardingPage extends StatelessWidget {
+class _OnboardingPage extends StatelessWidget {
+  final List<DayMark> marks;
   final String title;
-  final String subtitle;
-  final IconData icon;
-  final bool isLastPage;
+  final String body;
 
-  const OnboardingPage({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    this.isLastPage = false,
-  });
+  const _OnboardingPage({required this.marks, required this.title, required this.body});
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(32.0),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: const EdgeInsets.all(32),
-            decoration: BoxDecoration(
-              color: AppColors.warmBeige, // Warm beige bg for icon
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 64, color: AppColors.textMain),
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: Column(
+            children: [
+              GrowthRing(marks: marks, size: 248, growIn: true, semanticLabel: ''),
+              const SizedBox(height: 36),
+              Text(title, textAlign: TextAlign.center, style: context.text.headlineLarge),
+              const SizedBox(height: 12),
+              Text(
+                body,
+                textAlign: TextAlign.center,
+                style: context.text.bodyLarge?.copyWith(color: context.muted),
+              ),
+            ],
           ),
-          const SizedBox(height: 48),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.displayMedium?.copyWith(
-              color: AppColors.textMain,
-              height: 1.2,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: AppColors.textMuted,
-              height: 1.5,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

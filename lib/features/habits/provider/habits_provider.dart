@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../model/habit.dart';
+import '../model/habit_days.dart';
 import '../model/slip_event.dart';
 import '../repository/habits_repository.dart';
 import '../../gamification/badges_provider.dart';
@@ -11,7 +12,7 @@ final habitsProvider = AsyncNotifierProvider<HabitsNotifier, List<Habit>>(() {
 });
 
 class HabitsNotifier extends AsyncNotifier<List<Habit>> {
-  late final HabitsRepository _repository;
+  late HabitsRepository _repository;
 
   @override
   Future<List<Habit>> build() async {
@@ -20,7 +21,6 @@ class HabitsNotifier extends AsyncNotifier<List<Habit>> {
   }
 
   Future<void> addHabit(String name, String category) async {
-    state = const AsyncValue.loading();
     try {
       final habit = Habit.create(name: name, category: category);
       await _repository.addHabit(habit);
@@ -43,9 +43,8 @@ class HabitsNotifier extends AsyncNotifier<List<Habit>> {
     final habit = currentList.firstWhere((h) => h.id == habitId);
     final now = DateTime.now();
     
-    // Check if already checked in today?
-    // TODO: Implement check
-    
+    if (habit.markOn(now) != DayMark.none) return; // One entry per day.
+
     final newHabit = habit.copyWith(
       currentStreak: habit.currentStreak + 1,
       bestStreak: (habit.currentStreak + 1 > habit.bestStreak) 
@@ -64,7 +63,7 @@ class HabitsNotifier extends AsyncNotifier<List<Habit>> {
     state = AsyncValue.data(await _repository.getHabits()); 
   }
 
-  Future<void> slip(String habitId, String trigger) async {
+  Future<void> slip(String habitId, String trigger, {String? note}) async {
      // Logic for Slip
      // Reset current streak, but keep best. Log slip date.
      final currentList = state.asData?.value;
@@ -72,18 +71,33 @@ class HabitsNotifier extends AsyncNotifier<List<Habit>> {
     
     final habit = currentList.firstWhere((h) => h.id == habitId);
     final now = DateTime.now();
+    if (habit.markOn(now) != DayMark.none) return;
 
     final newHabit = habit.copyWith(
       currentStreak: 0,
       slipDates: [...habit.slipDates, now],
       lastActivityDate: now,
-      slipEvents: [...habit.slipEvents, SlipEvent(date: now, triggers: trigger)],
+      slipEvents: [...habit.slipEvents, SlipEvent(date: now, triggers: trigger, note: note)],
     );
 
     // Badge Logic
     ref.read(badgesProvider.notifier).unlock('honest_tracker');
 
     await _repository.updateHabit(newHabit);
+    state = AsyncValue.data(await _repository.getHabits());
+  }
+
+  /// Takes back whatever was logged today, so a mis-tap is never permanent.
+  Future<void> undoToday(String habitId) =>
+      _update(habitId, (habit) => habit.withoutLogOn(DateTime.now()));
+
+  Future<void> renameHabit(String habitId, String name) =>
+      _update(habitId, (habit) => habit.copyWith(name: name));
+
+  Future<void> _update(String habitId, Habit Function(Habit) change) async {
+    final habit = state.asData?.value.where((h) => h.id == habitId).firstOrNull;
+    if (habit == null) return;
+    await _repository.updateHabit(change(habit));
     state = AsyncValue.data(await _repository.getHabits());
   }
 

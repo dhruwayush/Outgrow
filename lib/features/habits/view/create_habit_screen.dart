@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
-import '../../../../core/theme/theme.dart';
+
+import '../../../core/services/notification_service.dart';
+import '../../../core/theme/theme.dart';
+import '../../../core/widgets/page_body.dart';
+import '../model/habit_category.dart';
 import '../provider/habits_provider.dart';
 
 class CreateHabitScreen extends ConsumerStatefulWidget {
@@ -14,162 +17,95 @@ class CreateHabitScreen extends ConsumerStatefulWidget {
 
 class _CreateHabitScreenState extends ConsumerState<CreateHabitScreen> {
   final _nameController = TextEditingController();
-  String? _selectedCategory; // Nullable to insure selection triggers update
-  
-  final Map<String, IconData> _categories = {
-    'smoking': Icons.smoke_free,
-    'alcohol': Icons.local_drink,
-    'sugar': Icons.icecream,
-    'social_media': Icons.phonelink_off,
-    'gaming': Icons.sports_esports,
-    'shopping': Icons.shopping_bag,
-    'junk_food': Icons.fastfood,
-    'nail_biting': Icons.front_hand, // or do_not_touch
-    'gambling': Icons.casino,
-    'procrastination': Icons.timer_off,
-    'late_night': Icons.bedtime,
-    'other': Icons.check_circle_outline,
-  };
+  HabitCategory? _category;
 
-  final Map<String, String> _categoryLabels = {
-    'smoking': 'Smoking',
-    'alcohol': 'Alcohol',
-    'sugar': 'Sugar',
-    'social_media': 'Social Media',
-    'gaming': 'Gaming',
-    'shopping': 'Shopping',
-    'junk_food': 'Junk Food',
-    'nail_biting': 'Nail Biting',
-    'gambling': 'Gambling',
-    'procrastination': 'Procrastination',
-    'late_night': 'Late Night',
-    'other': 'Other',
-  };
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  void _pick(HabitCategory category) {
+    // Only replace the name if it came from a suggestion, never typed text.
+    final name = _nameController.text.trim();
+    final isSuggested = name.isEmpty || HabitCategory.values.any((c) => c.label == name);
+    setState(() => _category = category);
+    if (isSuggested) _nameController.text = category == HabitCategory.other ? '' : category.label;
+  }
+
+  Future<void> _addHabit() async {
+    final isFirst = ref.read(habitsProvider).asData?.value.isEmpty ?? false;
+    await ref.read(habitsProvider.notifier).addHabit(
+          _nameController.text.trim(),
+          (_category ?? HabitCategory.other).key,
+        );
+    if (mounted) context.pop();
+    // Asked for here, once there is something to be reminded about.
+    if (isFirst) NotificationService().enableDailyReminder();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.close, color: Theme.of(context).iconTheme.color ?? AppColors.textMain),
-          onPressed: () => context.pop(),
-        ),
-      ),
+      appBar: AppBar(leading: const CloseButton()),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+        child: Column(
+          children: [
+            Expanded(
+              child: PageBody(
+                padding: const EdgeInsets.fromLTRB(AppTheme.gutter, 0, AppTheme.gutter, 24),
+                children: [
+                  Semantics(
+                    header: true,
+                    child: Text('What do you want to outgrow?', style: context.text.headlineLarge),
+                  ),
+                  const SizedBox(height: 24),
+                  Text('Pick one', style: context.text.titleMedium),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 2, // Chips already pad themselves to a 48dp target.
                     children: [
-                      Text(
-                        "What are you trying to exit?",
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: 24),
-                      TextField(
-                        controller: _nameController,
-                        style: GoogleFonts.manrope(
-                          fontSize: 18,
-                          color: Theme.of(context).textTheme.bodyLarge?.color,
-                        ),
-                        decoration: InputDecoration(
-                          hintText: "e.g. Late-night scrolling",
-                          hintStyle: TextStyle(color: AppColors.textMuted.withOpacity(0.5)),
-                          filled: true,
-                          fillColor: Theme.of(context).cardColor,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            borderSide: BorderSide.none,
+                      for (final category in HabitCategory.values)
+                        ChoiceChip(
+                          avatar: Icon(
+                            category.icon,
+                            size: 18,
+                            color: _category == category ? context.colors.onPrimary : context.colors.primary,
                           ),
+                          label: Text(category.label),
+                          labelStyle: context.text.labelLarge?.copyWith(
+                            color: _category == category ? context.colors.onPrimary : context.colors.onSurface,
+                          ),
+                          selected: _category == category,
+                          onSelected: (_) => _pick(category),
                         ),
-                      ),
-                      const SizedBox(height: 32),
-                      Text(
-                        "Suggestions",
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppColors.textMuted,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
-                        children: _categories.entries.map((entry) {
-                          final isSelected = _selectedCategory == entry.key;
-                          return ChoiceChip(
-                            label: Text(_categoryLabels[entry.key]!),
-                            avatar: Icon(entry.value, size: 18, color: isSelected ? Colors.white : AppColors.primary),
-                            selected: isSelected,
-                            onSelected: (selected) {
-                              if (selected) {
-                                setState(() {
-                                  _selectedCategory = entry.key;
-                                  // Auto-fill if empty OR if text matches another label (user switching mind)
-                                  if (_nameController.text.isEmpty || _categoryLabels.values.contains(_nameController.text)) {
-                                    _nameController.text = _categoryLabels[entry.key]!;
-                                  }
-                                });
-                              }
-                            },
-                            selectedColor: AppColors.primary,
-                            backgroundColor: Theme.of(context).cardColor,
-                            labelStyle: TextStyle(
-                              color: isSelected 
-                                  ? Colors.white 
-                                  : Theme.of(context).textTheme.bodyMedium?.color ?? AppColors.textMain,
-                              fontWeight: FontWeight.w600,
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(24),
-                              side: BorderSide(color: isSelected ? Colors.transparent : AppColors.primary.withOpacity(0.2)),
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                      const SizedBox(height: 24), // Extra padding at bottom of scroll
                     ],
                   ),
+                  const SizedBox(height: 28),
+                  Text('Name it your way', style: context.text.titleMedium),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _nameController,
+                    textCapitalization: TextCapitalization.sentences,
+                    textInputAction: TextInputAction.done,
+                    decoration: const InputDecoration(hintText: 'Late-night scrolling'),
+                  ),
+                ],
+              ),
+            ),
+            BottomAction(
+              child: ValueListenableBuilder(
+                valueListenable: _nameController,
+                builder: (_, value, _) => FilledButton(
+                  onPressed: value.text.trim().isEmpty ? null : _addHabit,
+                  child: const Text('Add habit'),
                 ),
               ),
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: _createHabit,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(double.infinity, 56),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  elevation: 0,
-                ),
-                child: Text(
-                  "Start Exit",
-                  style: GoogleFonts.manrope(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
-  }
-
-  void _createHabit() {
-    if (_nameController.text.isEmpty) return;
-    
-    ref.read(habitsProvider.notifier).addHabit(
-      _nameController.text,
-      _selectedCategory ?? 'other',
-    );
-    
-    context.pop();
   }
 }
