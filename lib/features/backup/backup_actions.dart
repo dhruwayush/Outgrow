@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hive_flutter/hive_flutter.dart';
@@ -29,10 +31,16 @@ Future<void> saveBackup(BuildContext context, WidgetRef ref) async {
   }
 }
 
-Future<void> restoreBackup(BuildContext context, WidgetRef ref) async {
+Future<void> restoreBackup(BuildContext context, WidgetRef ref) =>
+    _restore(context, ref, ref.read(backupFilesProvider).open);
+
+/// Finishes a restore that was cut short by the app being closed.
+Future<void> resumeRestore(BuildContext context, WidgetRef ref) =>
+    _restore(context, ref, ref.read(backupFilesProvider).openInterrupted);
+
+Future<void> _restore(BuildContext context, WidgetRef ref, Future<Uint8List?> Function() openFile) async {
   final messenger = ScaffoldMessenger.of(context);
   // Read now: the page that asked may be gone once habits appear.
-  final files = ref.read(backupFilesProvider);
   final habits = ref.read(habitsProvider.notifier);
   final badges = ref.read(badgesProvider.notifier);
   final reminder = ref.read(reminderProvider.notifier);
@@ -40,7 +48,7 @@ Future<void> restoreBackup(BuildContext context, WidgetRef ref) async {
 
   void say(String message) => messenger.showSnackBar(SnackBar(content: Text(message)));
   try {
-    final bytes = await files.open();
+    final bytes = await openFile();
     if (bytes == null) return;
     final backup = Backup.decode(bytes);
     final changes = backup.changesTo(await current);

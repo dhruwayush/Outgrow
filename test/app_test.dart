@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
 import 'package:intl/intl.dart';
 import 'package:outgrow/core/services/notification_service.dart';
+import 'package:outgrow/features/backup/backup.dart';
 import 'package:outgrow/features/backup/backup_files.dart';
 import 'package:outgrow/features/habits/model/habit.dart';
 import 'package:outgrow/features/habits/model/habit_days.dart';
@@ -60,6 +61,7 @@ class _FakeNotifications extends NotificationService {
 
 class _FakeFiles implements BackupFiles {
   Uint8List? file;
+  Uint8List? interrupted;
 
   @override
   Future<bool> save(String name, Uint8List bytes) async {
@@ -69,6 +71,8 @@ class _FakeFiles implements BackupFiles {
 
   @override
   Future<Uint8List?> open() async => file;
+  @override
+  Future<Uint8List?> openInterrupted() async => interrupted;
 }
 
 DateTime _daysAgo(int days) {
@@ -315,6 +319,13 @@ void main() {
     expect(find.text('Restored 1 habit.'), findsOneWidget);
     expect(find.text('4 clean days in a row'), findsOneWidget);
     expect((await repository.getHabits()).single.checkInDates, hasLength(4));
+  });
+
+  testWidgets('a restore cut short by Android closing the app finishes on return', (tester) async {
+    final files = _FakeFiles()..interrupted = Backup(habits: [_smoking()], badges: []).encode();
+    await _open(tester, [], files: files);
+    expect(find.text('Restored 1 habit.'), findsOneWidget);
+    expect(find.text('4 clean days in a row'), findsOneWidget);
   });
 
   testWidgets('a habit can be renamed, then deleted', (tester) async {

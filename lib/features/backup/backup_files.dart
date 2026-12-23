@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:android_file_picker/android_file_picker.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -17,4 +18,14 @@ class BackupFiles {
   /// Null if the dialog was closed without choosing a file. Any type can be
   /// chosen, because some cloud drives don't label JSON files as JSON.
   Future<Uint8List?> open() async => (await FilePicker.pickFile())?.readAsBytes();
+
+  /// A file chosen just before Android closed the app to free memory, which it
+  /// can do while the dialog is open. Null if there isn't one.
+  Future<Uint8List?> openInterrupted() async {
+    if (FilePickerPlatform.instance case final FilePickerAndroid android) {
+      final files = (await android.retrieveLostData())?.files ?? const [];
+      if (files.isNotEmpty) return files.first.readAsBytes();
+    }
+    return null;
+  }
 }
