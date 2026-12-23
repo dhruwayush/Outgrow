@@ -1,41 +1,29 @@
-import type { Metadata } from "next";
-import { Manrope, Merriweather, Patrick_Hand } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Gabarito, Manrope } from "next/font/google";
+import { app } from "@/components/app-info";
 import "./globals.css";
 
-const manrope = Manrope({
-  variable: "--font-manrope",
-  subsets: ["latin"],
-});
+const gabarito = Gabarito({ variable: "--font-gabarito", subsets: ["latin"] });
+const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
 
-const merriweather = Merriweather({
-  weight: ["300", "400", "700", "900"],
-  variable: "--font-merriweather",
-  subsets: ["latin"],
-});
-
-const patrickHand = Patrick_Hand({
-  weight: "400",
-  variable: "--font-patrick-hand",
-  subsets: ["latin"],
-});
+const title = "Outgrow: track the days you didn't";
+const description =
+  "A free Android app for quitting something. Log each clean day and watch it grow. If you slip, the days you've earned stay. No account, no ads.";
 
 export const metadata: Metadata = {
-  title: "Outgrow | Grow beyond your limits",
-  description: "Track your habits and achieve your goals with Outgrow. Download now on Android.",
+  metadataBase: new URL(app.site),
+  title: { default: title, template: "%s | Outgrow" },
+  description,
+  openGraph: { title, description, siteName: "Outgrow", type: "website" },
+  twitter: { card: "summary_large_image" },
 };
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const viewport: Viewport = { themeColor: "#1c4531" };
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${manrope.variable} ${merriweather.variable} ${patrickHand.variable} antialiased`}
-      >
-        {children}
-      </body>
+    <html lang="en" className={`${gabarito.variable} ${manrope.variable}`}>
+      <body className="font-sans antialiased">{children}</body>
     </html>
   );
 }

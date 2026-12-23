@@ -1,39 +1,59 @@
+import type { Metadata } from "next";
+import { app } from "@/components/app-info";
+import { LegalPage } from "@/components/legal-page";
+
+export const metadata: Metadata = { title: "Privacy" };
+
 export default function PrivacyPage() {
-    return (
-        <div className="min-h-screen bg-[#FDFCF8] dark:bg-[#16201A] text-[#2C3E34] dark:text-[#F4F1EA] px-4 py-24 md:px-6 font-sans">
-            <div className="container mx-auto max-w-3xl">
-                <h1 className="text-4xl font-bold tracking-tight mb-8 font-serif">Privacy Policy</h1>
-                <div className="prose prose-zinc dark:prose-invert max-w-none">
-                    <p className="text-zinc-500 mb-6">Last updated: {new Date().toLocaleDateString()}</p>
+  return (
+    <LegalPage title="Privacy" updated="23 December 2026">
+      <p>
+        Outgrow keeps what you write on your phone. The app doesn&rsquo;t collect anything, and we can&rsquo;t see your
+        habits, your slips or your notes.
+      </p>
 
-                    <p>
-                        This Privacy Policy describes how Outgrow ("we", "us", or "our") collects, uses, and discloses your information when you use our mobile application (the "Service").
-                    </p>
+      <h2>What the app stores</h2>
+      <p>
+        The habits you add, the days you log, any triggers and notes you write about a slip, and your settings. All of
+        it is saved on your phone. The app doesn&rsquo;t have Android&rsquo;s internet permission, and it contains no
+        ads, analytics or crash reporting.
+      </p>
 
-                    <h2 className="text-2xl font-bold mt-8 mb-4 font-serif">1. Information Collection</h2>
-                    <p>
-                        <strong>Personal Data:</strong> We do not collect personally identifiable information (PII) such as your name, email address, or phone number unless you voluntarily provide it to us (e.g., for support).
-                    </p>
-                    <p>
-                        <strong>Usage Data:</strong> We may collect anonymous usage data to improve the app performance and user experience. This includes crash reports and interaction metrics.
-                    </p>
+      <h2>When it can leave your phone</h2>
+      <ul>
+        <li>
+          <strong>If you save a backup.</strong> You choose where the file goes. It isn&rsquo;t encrypted, so anyone who
+          can open it can read it, including your notes.
+        </li>
+        <li>
+          <strong>If you use Android&rsquo;s own backup.</strong> When it&rsquo;s turned on, your phone may include
+          Outgrow&rsquo;s data in the backup it keeps in your Google account. You can turn this off in your
+          phone&rsquo;s settings.
+        </li>
+      </ul>
 
-                    <h2 className="text-2xl font-bold mt-8 mb-4 font-serif">2. Data Storage</h2>
-                    <p>
-                        Outgrow is a local-first application. Your habit data, logs, and personal progress are stored locally on your device. We do not sync this data to any external servers.
-                    </p>
+      <h2>Permissions</h2>
+      <p>
+        Outgrow asks to send notifications, for the daily reminder. It also uses alarms and starts after a restart so
+        the reminder arrives on time, and vibration for the breathing guide.
+      </p>
 
-                    <h2 className="text-2xl font-bold mt-8 mb-4 font-serif">3. Third-Party Services</h2>
-                    <p>
-                        We may use third-party services (e.g., Google Analytics, Vercel for website hosting) that collect, monitor, and analyze this type of information in order to increase our Service's functionality. These third-party service providers have their own privacy policies addressing how they use such information.
-                    </p>
+      <h2>Deleting your data</h2>
+      <p>
+        Deleting a habit in the app deletes its history. Uninstalling Outgrow removes everything it stored on the phone.
+        Backup files you saved stay where you put them until you delete them.
+      </p>
 
-                    <h2 className="text-2xl font-bold mt-8 mb-4 font-serif">4. Contact Us</h2>
-                    <p>
-                        If you have any questions about this Privacy Policy, please contact us at: <a href="mailto:support@outgrow.app" className="text-[#65A37E] hover:underline">support@outgrow.app</a>
-                    </p>
-                </div>
-            </div>
-        </div>
-    );
+      <h2>This website</h2>
+      <p>
+        The site has no analytics or advertising. It&rsquo;s hosted by Vercel, which processes standard request details
+        such as your IP address in order to deliver it.
+      </p>
+
+      <h2>Questions</h2>
+      <p>
+        <a href={app.issues}>Ask on GitHub</a>. Posts there are public, so leave out anything personal.
+      </p>
+    </LegalPage>
+  );
 }
