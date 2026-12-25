@@ -3,6 +3,7 @@ import { clamp, lerp, Easing, smoothstep, spring, TAU } from "/core/runtime/moti
 import { C, LOGO, room, shoe, kid, grown, leg, pencil, pencilMark, plant, ring, leafShape, phone } from "./art.js";
 import { layout } from "./timeline.js";
 import { QR } from "./qr.js";
+import { reelScenes } from "./reels.js";
 
 const q = new URLSearchParams(location.search), cut = q.get("cut") || "film";
 const { scenes, total } = layout(cut);
@@ -61,6 +62,24 @@ function feed(i) {
   // likes, comments, sends
   for (const y of [180, 290, 400]) dot(245, y, 34, "rgba(255,255,255,.85)");
   box(-265, 480, 300, 26, 13, "rgba(255,255,255,.8)"); box(-265, 526, 210, 22, 11, "rgba(255,255,255,.55)");
+}
+// A to-do list with an empty box at the end, and a leaf that grows out of it.
+function drawList(t, items, ticks, sprout) {
+  bg(C.surface);
+  const e = spring(t + 0.15, { stiffness: 130, damping: 18 }), s = V ? 1.22 : 1.2, x = V ? W / 2 : W * 0.73, y = V ? 1190 : H / 2;
+  ctx.save(); ctx.translate(x, y + (1 - e) * 900); ctx.rotate(-0.025); ctx.scale(s, s);
+  ctx.fillStyle = "rgba(14,36,23,.13)"; ctx.fillRect(-262, -322, 540, 680); ctx.fillStyle = "#FFFEFA"; ctx.fillRect(-270, -335, 540, 680);
+  items.forEach((name, i) => {
+    const ly = -215 + i * 145, p = clamp((t - ticks[i]) / 0.28);
+    ctx.strokeStyle = C.postShade; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-215, ly + 62); ctx.lineTo(215, ly + 62); ctx.stroke();
+    ctx.strokeStyle = "#3C4F45"; ctx.lineWidth = 5; ctx.lineJoin = ctx.lineCap = "round"; ctx.strokeRect(-205, ly - 28, 56, 56);
+    ctx.fillStyle = "#3C4F45"; ctx.font = "700 76px Caveat"; ctx.textBaseline = "alphabetic"; ctx.fillText(name, -112, ly + 24);
+    if (name && p > 0) { ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(-197, ly - 4); ctx.lineTo(-197 + 18 * clamp(p * 2.5), ly - 4 + 20 * clamp(p * 2.5)); if (p > 0.4) ctx.lineTo(lerp(-179, -136, (p - 0.4) / 0.6), lerp(ly + 16, ly - 40, (p - 0.4) / 0.6)); ctx.stroke(); }
+  });
+  // something else grows out of the empty box, and takes over
+  const g = spring(t - sprout, { stiffness: 150, damping: 13 }), wipe = Easing.easeInCubic((t - sprout - 0.35) / 0.55);
+  if (t > sprout) leafShape(ctx, -177, 220, lerp(-0.75, -0.6, wipe), 150 * g + wipe * 9000, 68 * g + wipe * 8600, wipe > 0.5 ? C.wall : C.clean, wipe > 0 ? null : C.primary);
+  ctx.restore();
 }
 const kidShoes = () => { shoe(ctx, -262, -7, 1, { main: C.amberDeep, deep: "#A87317" }); shoe(ctx, -300, 14, 1, kid); };
 
@@ -159,21 +178,7 @@ const S = {
   nomark(t) { S.night(t); say(t, [["But the days", cue[0], C.onForest], ["you didn\u2019t", cue[1], C.onForest], ["leave no mark.", cue[2], C.onForestMuted]], { y: V ? 640 : 400 }); },
   // a list of habits to start, with one line left over
   start(t) {
-    bg(C.surface);
-    const e = spring(t + 0.15, { stiffness: 130, damping: 18 }), s = V ? 1.22 : 1.2, x = V ? W / 2 : W * 0.73, y = V ? 1190 : H / 2, items = ["Run", "Read", "Drink water", ""];
-    ctx.save(); ctx.translate(x, y + (1 - e) * 900); ctx.rotate(-0.025); ctx.scale(s, s);
-    ctx.fillStyle = "rgba(14,36,23,.13)"; ctx.fillRect(-262, -322, 540, 680); ctx.fillStyle = "#FFFEFA"; ctx.fillRect(-270, -335, 540, 680);
-    items.forEach((name, i) => {
-      const ly = -215 + i * 145, p = clamp((t - 0.9 - i * 0.6) / 0.28);
-      ctx.strokeStyle = C.postShade; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-215, ly + 62); ctx.lineTo(215, ly + 62); ctx.stroke();
-      ctx.strokeStyle = "#3C4F45"; ctx.lineWidth = 5; ctx.lineJoin = ctx.lineCap = "round"; ctx.strokeRect(-205, ly - 28, 56, 56);
-      ctx.fillStyle = "#3C4F45"; ctx.font = "700 76px Caveat"; ctx.textBaseline = "alphabetic"; ctx.fillText(name, -112, ly + 24);
-      if (name && p > 0) { ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(-197, ly - 4); ctx.lineTo(-197 + 18 * clamp(p * 2.5), ly - 4 + 20 * clamp(p * 2.5)); if (p > 0.4) ctx.lineTo(lerp(-179, -136, (p - 0.4) / 0.6), lerp(ly + 16, ly - 40, (p - 0.4) / 0.6)); ctx.stroke(); }
-    });
-    // something else grows out of the empty box, and takes over
-    const g = spring(t - 2.95, { stiffness: 150, damping: 13 }), wipe = Easing.easeInCubic((t - 3.3) / 0.55);
-    if (t > 2.95) leafShape(ctx, -177, 220, lerp(-0.75, -0.6, wipe), 150 * g + wipe * 9000, 68 * g + wipe * 8600, wipe > 0.5 ? C.wall : C.clean, wipe > 0 ? null : C.primary);
-    ctx.restore();
+    drawList(t, ["Run", "Read", "Drink water", ""], [0.9, 1.5, 2.1], 2.95);
     if (t < 3.6) say(t, [["Most habit trackers", cue[0], C.ink], ["are for habits", cue[1], C.ink], ["you want to start.", cue[2], C.muted]], { y: V ? 330 : 430, size: V ? 100 : 92 });
   },
   leave(t) {
@@ -193,8 +198,9 @@ const S = {
     ctx.save(); ctx.translate(W / 2, top + 330); ctx.scale(k, k); ctx.translate(-W / 2, -top - 330 - z * 190);
     phone(ctx, clip("checkin", ct), W / 2, top + w * 1.082 + (1 - e) * 900, w, { taps: [[1.0, 277, 390]], time: ct }); ctx.restore();
     const veil = ctx.createLinearGradient(0, 590, 0, 650); veil.addColorStop(0, C.wall); veil.addColorStop(1, "rgba(221,235,222,0)"); ctx.fillStyle = C.wall; ctx.fillRect(0, 0, W, 591); ctx.fillStyle = veil; ctx.fillRect(0, 590, W, 60);
-    say(t, [["Every day", cue[0], C.muted], ["you don\u2019t,", cue[1], C.muted], ["tap once.", cue[2], C.ink]], { y: 305, size: 112, gap: 1.02, out: cue[3] - 0.25 });
-    say(t, [["It grows", cue[3], C.primary], ["a leaf.", cue[3] + 0.2, C.primary]], { y: 350, size: 136, gap: 1.02 });
+    const clap = cut === "clap";
+    say(t, clap ? [["Every day", cue[0], C.muted], ["you didn\u2019t", cue[1], C.ink]] : [["Every day", cue[0], C.muted], ["you don\u2019t,", cue[1], C.muted], ["tap once.", cue[2], C.ink]], { y: 305, size: 112, gap: 1.02, out: cue[3] - 0.25 });
+    say(t, [[clap ? "grows" : "It grows", cue[3], C.primary], ["a leaf.", cue[3] + 0.2, C.primary]], { y: 350, size: 136, gap: 1.02 });
   },
   rings(t) {
     bg(C.forest);
@@ -337,11 +343,12 @@ const S = {
     ctx.fillStyle = "#10241A"; QR.forEach((row, y) => [...row].forEach((c, x) => { if (c === "1") ctx.fillRect(x * cell - 0.3, y * cell - 0.3, cell + 0.6, cell + 0.6); })); ctx.restore();
     line("outgroww.vercel.app", 1365, 62, C.onForest, 0.45, "Manrope");
     line("On this phone? Screenshot it, then scan.", 1425, 36, C.onForestMuted, 0.75, "Manrope");
-    line("It\u2019s free.", 530, 92, C.leaf, cue[1]);
-    line("Then put the phone down.", 1540, 72, C.onForest, cue[2]);
+    line(cut === "reel" ? "It\u2019s free." : "Free for Android.", 530, 88, C.leaf, cue[1]);
+    line({ reel: "Then put the phone down.", day41: "Day 42 starts tomorrow.", wave: "Save this for later.", clap: "And well done today." }[cut], 1540, 72, C.onForest, cue[2]);
   },
   endplay(t) { S.end(t, true); },
 };
+Object.assign(S, reelScenes({ st, ctx, W, H, clip, say, bg, drawList, mix, cue: () => cue }));
 await Promise.all([...waits, document.fonts.load("700 40px Gabarito"), document.fonts.load("700 40px Manrope"), document.fonts.load("600 40px Manrope"), document.fonts.load("700 40px Caveat")]);
 st.start((t) => {
   const sc = scenes.findLast((s) => t >= s.t0 - 1e-6) || scenes[0];

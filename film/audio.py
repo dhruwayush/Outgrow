@@ -4,7 +4,7 @@ from pathlib import Path
 from scipy.signal import butter,sosfilt,fftconvolve
 from scipy.io import wavfile
 cut,out=sys.argv[1:3]; P=str(Path(__file__).resolve().parent)+'/'
-L=json.loads(subprocess.check_output(['node','--input-type=module','-e',f'import {{layout,CUES,PHRASES,REEL}} from "file://{P}timeline.js"; console.log(JSON.stringify({{...layout("{cut}"),CUES,PHRASES:"{cut}"==="reel"?REEL:PHRASES}}))']))
+L=json.loads(subprocess.check_output(['node','--input-type=module','-e',f'import {{layout,CUES,VOICES}} from "file://{P}timeline.js"; console.log(JSON.stringify({{...layout("{cut}"),CUES,FILE:VOICES["{cut}"][0],PHRASES:VOICES["{cut}"][1]}}))']))
 sr=48000; T=L['total']; N=int((T+1)*sr); rng=np.random.default_rng(7)
 music=np.zeros((N,2)); fx=np.zeros((N,2)); hz=lambda m:440*2**((m-69)/12)
 def add(bus,t,x,g=1,pan=0):
@@ -28,12 +28,16 @@ def step(): t=tt(.45); return np.sin(2*np.pi*(48+55*np.exp(-t*30))*t)*np.exp(-t*
 def click(): t=tt(.08); return filt(noise(.08),1500,7000)*np.exp(-t*160)*.5+.6*np.sin(2*np.pi*1450*t)*np.exp(-t*110)
 def marker(): t=tt(.34); return filt(noise(.34),2200,8500)*(.6+.4*np.sin(2*np.pi*31*t))*np.sin(np.pi*np.clip(t/.32,0,1))**.7*.5
 def flick(): t=tt(.16); return filt(noise(.16),900,5200)*np.sin(np.pi*np.clip(t/.15,0,1))**2*.6
+def breath(d,lo,hi): t=tt(d); p=t/d; return filt(noise(d),lo,hi)*np.sin(np.pi*p**.8)**1.5*.5
+def inhale(): return breath(4,700,3200)
+def exhale(): return breath(6,300,1500)
+def drop(): t=tt(.3); return np.sin(2*np.pi*(260+240*np.exp(-t*22))*t)*np.exp(-t*13)
 def whoosh(): t=tt(.7); return filt(noise(.7),250,1700)*np.sin(np.pi*np.clip(t/.7,0,1))**2*.6
 def leaf(): return two(pluck(86,1.2)*.5,pluck(90,1.1)*.4,.07,1.2)
 def amber(): return two(pluck(69,1.8)*.7,pluck(74,1.6)*.5,.16,1.8)
 def door(): t=tt(.6); x=np.sin(2*np.pi*(62+40*np.exp(-t*35))*t)*np.exp(-t*12)*1.1+filt(noise(.6),150,1100)*np.exp(-t*32)*.7; c=click()*.9; x[int(.09*sr):int(.09*sr)+len(c)]+=c; return x
-F=dict(flick=flick,step=step,click=click,marker=marker,whoosh=whoosh,leaf=leaf,amber=amber,door=door)
-G=dict(flick=.3,step=.75,click=.28,marker=.3,whoosh=.4,leaf=.34,amber=.42,door=.7)
+F=dict(inhale=inhale,exhale=exhale,drop=drop,flick=flick,step=step,click=click,marker=marker,whoosh=whoosh,leaf=leaf,amber=amber,door=door)
+G=dict(inhale=.2,exhale=.3,drop=.4,flick=.3,step=.75,click=.28,marker=.3,whoosh=.4,leaf=.34,amber=.42,door=.7)
 S={s['id']:s for s in L['scenes']}
 for s in L['scenes']:
     for t,k,g in L['CUES'][s['id']]: add(fx,s['t0']+t/s['k'],F[k](),g*G[k],.15)
@@ -44,9 +48,10 @@ if 'rings' in S:
 # music: 84 bpm; chords Dadd9 Bm7 Gmaj7 A; sparse, thins out for the "no mark" beat and opens up at the end
 b=60/84; bar=b*4; ch=[(50,[62,66,69,76]),(47,[62,66,69,74]),(43,[59,62,66,71]),(45,[61,64,69,76])]
 quiet=[(S[k]['t0'],S[k]['t0']+S[k]['dur']) for k in('nomark',) if k in S]; end=next(S[k] for k in('end','endplay','qr') if k in S)
+opening={'day41':9.9,'wave':12.8,'clap':9.0}.get(cut) or (S['hook']['dur'] if 'hook' in S else S['shoes']['dur']*.36)
 def lvl(t):
     if any(a<=t<z for a,z in quiet): return .25
-    if t<(S['hook']['dur'] if 'hook' in S else S['shoes']['dur']*.36): return .45
+    if t<opening: return .45
     return 1.0
 n=0; t=0
 while t<T-.3:
@@ -64,7 +69,7 @@ ir=np.stack([noise(1.8)*np.exp(-tt(1.8)*3.4) for _ in range(2)],1); ir=np.stack(
 def rv(x,w): return x+w*np.stack([fftconvolve(x[:,i],ir[:,i])[:N] for i in(0,1)],1)
 music=rv(music,.30); fx=rv(fx,.14)
 # The voice: rumble out, a little presence, evened out, and each phrase put where it's said.
-subprocess.run(['ffmpeg','-v','error','-y','-i',P+('voice-reel.mp3' if cut=='reel' else 'voice.mp3'),'-af','highpass=f=75,equalizer=f=260:t=q:w=1:g=-1.5,equalizer=f=3600:t=q:w=1:g=2,volume=14dB,acompressor=threshold=-22dB:ratio=2.5:attack=8:release=140:makeup=2,alimiter=limit=0.7:level=false','-ar',str(sr),'-ac','1','-c:a','pcm_f32le',out+'.voice.wav'],check=True)
+subprocess.run(['ffmpeg','-v','error','-y','-i',P+L['FILE'],'-af','highpass=f=75,equalizer=f=260:t=q:w=1:g=-1.5,equalizer=f=3600:t=q:w=1:g=2,volume=14dB,acompressor=threshold=-22dB:ratio=2.5:attack=8:release=140:makeup=2,alimiter=limit=0.7:level=false','-ar',str(sr),'-ac','1','-c:a','pcm_f32le',out+'.voice.wav'],check=True)
 v=wavfile.read(out+'.voice.wav')[1].astype(float); voice=np.zeros((N,2)); talk=np.zeros(N); said=[]
 for s in L['scenes']:
     for name,at in s['say']:
