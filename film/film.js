@@ -81,7 +81,7 @@ const S = {
   shoes(t) {
     S.shoesArt(t);
     const ink = V ? C.onForest : C.ink;
-    say(t, [["You never quit", cue[0], ink], ["these shoes.", cue[1], ink], ["You outgrew them.", cue[2], V ? "#F3CF8A" : C.primary]], { y: V ? 1390 : 235, size: V ? 112 : 104 });
+    say(t, [["You never quit", cue[0], ink], ["these shoes.", cue[1], ink], ["You outgrew them.", cue[2], V ? "#F3CF8A" : C.primary]], { y: V ? 1300 : 235, size: V ? 108 : 104 });
   },
   // a phone at night, one video after another, until one of them is a pair of small shoes
   hook(t) {
@@ -107,7 +107,7 @@ const S = {
     ctx.restore();
     // the thumb
     flicks.forEach((at) => { const d = (t - at + 0.06) / 0.28; if (d < 0 || d > 1) return; ctx.globalAlpha = 0.5 * Math.sin(Math.PI * d); ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(px + 150, lerp(py + 330, py - 30, Easing.easeOutCubic(d)), 52, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; });
-    say(t, [["You said", cue[0], C.onForest], ["\u201cone more video.\u201d", cue[1], C.onForest], ["An hour ago.", cue[2], C.amber]], { y: 285, size: 112, gap: 1.02, out: 2.95 });
+    say(t, [["You said", cue[0], C.onForest], ["\u201cone more video.\u201d", cue[1], C.onForest], ["An hour ago.", cue[2], C.amber]], { y: 305, size: 112, gap: 1.02, out: 2.95 });
   },
   marks(t) {
     const p = Easing.easeInOutCubic(t / 4.1), z = 1.95;
@@ -193,7 +193,7 @@ const S = {
     ctx.save(); ctx.translate(W / 2, top + 330); ctx.scale(k, k); ctx.translate(-W / 2, -top - 330 - z * 190);
     phone(ctx, clip("checkin", ct), W / 2, top + w * 1.082 + (1 - e) * 900, w, { taps: [[1.0, 277, 390]], time: ct }); ctx.restore();
     const veil = ctx.createLinearGradient(0, 590, 0, 650); veil.addColorStop(0, C.wall); veil.addColorStop(1, "rgba(221,235,222,0)"); ctx.fillStyle = C.wall; ctx.fillRect(0, 0, W, 591); ctx.fillStyle = veil; ctx.fillRect(0, 590, W, 60);
-    say(t, [["Every day", cue[0], C.muted], ["you don\u2019t,", cue[1], C.muted], ["tap once.", cue[2], C.ink]], { y: 290, size: 112, gap: 1.02, out: cue[3] - 0.25 });
+    say(t, [["Every day", cue[0], C.muted], ["you don\u2019t,", cue[1], C.muted], ["tap once.", cue[2], C.ink]], { y: 305, size: 112, gap: 1.02, out: cue[3] - 0.25 });
     say(t, [["It grows", cue[3], C.primary], ["a leaf.", cue[3] + 0.2, C.primary]], { y: 350, size: 136, gap: 1.02 });
   },
   rings(t) {
@@ -265,7 +265,7 @@ const S = {
     const n = 27 + (t > 2.5 ? 1 : 0) + (t > 3.0 ? 1 : 0);
     st.drawText(String(n), cx, cy + 50, { size: 250, weight: 700, family: "Gabarito", color: C.onForest, align: "center", letterSpacing: -6 });
     st.drawText("clean days", cx, cy + 122, { size: 46, weight: 600, family: "Manrope", color: C.onForestMuted, align: "center" });
-    say(t, cut === "reel" ? [["If you slip,", cue[0], C.onForestMuted], ["that\u2019s okay.", cue[1], C.onForest], ["Your leaves stay.", cue[2], C.leaf]] : [["Here, you keep", cue[0], C.onForestMuted], ["every day", cue[1], C.onForest], ["you\u2019ve grown.", cue[2], C.onForest]], { y: V ? 290 : 450, size: V ? 100 : 98 });
+    say(t, cut === "reel" ? [["If you slip,", cue[0], C.onForestMuted], ["that\u2019s okay.", cue[1], C.onForest], ["Your leaves stay.", cue[2], C.leaf]] : [["Here, you keep", cue[0], C.onForestMuted], ["every day", cue[1], C.onForest], ["you\u2019ve grown.", cue[2], C.onForest]], { y: V ? 305 : 450, size: V ? 100 : 98 });
   },
   insights(t) {
     bg(C.surface);
