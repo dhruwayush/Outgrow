@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# The voice is film/voice.mp3.
 # Builds the three videos into film/out. Needs node, ffmpeg, python3 (numpy, scipy)
 # and a checkout of https://github.com/doorlessai/explainer-video at commit 2bb84a4
 # with `npm ci` done. Point ENGINE at it, and CHROME_PATH at Chrome if it isn't found.

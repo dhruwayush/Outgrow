@@ -230,10 +230,11 @@ export default function Home() {
               poster="/film/outgrow.webp"
               width={1280}
               height={720}
-              aria-label="A one-minute film about Outgrow, with music and on-screen words"
+              aria-label="A one-minute film about Outgrow, with a voiceover"
               className="mt-10 block aspect-video h-auto w-full rounded-3xl bg-forest-ink"
             >
               <source src="/film/outgrow.mp4" type="video/mp4" />
+              <track kind="captions" src="/film/outgrow.vtt" srcLang="en" label="English" />
             </video>
           </div>
         </section>

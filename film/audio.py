@@ -4,7 +4,7 @@ from pathlib import Path
 from scipy.signal import butter,sosfilt,fftconvolve
 from scipy.io import wavfile
 cut,out=sys.argv[1:3]; P=str(Path(__file__).resolve().parent)+'/'
-L=json.loads(subprocess.check_output(['node','--input-type=module','-e',f'import {{layout,CUES}} from "file://{P}timeline.js"; console.log(JSON.stringify({{...layout("{cut}"),CUES}}))']))
+L=json.loads(subprocess.check_output(['node','--input-type=module','-e',f'import {{layout,CUES,PHRASES}} from "file://{P}timeline.js"; console.log(JSON.stringify({{...layout("{cut}"),CUES,PHRASES}}))']))
 sr=48000; T=L['total']; N=int((T+1)*sr); rng=np.random.default_rng(7)
 music=np.zeros((N,2)); fx=np.zeros((N,2)); hz=lambda m:440*2**((m-69)/12)
 def add(bus,t,x,g=1,pan=0):
@@ -62,6 +62,25 @@ add(music,end['t0']+.2,pluck(74,3)+pluck(78,3)*.8+pluck(81,3)*.8+pluck(62,3),.16
 ir=np.stack([noise(1.8)*np.exp(-tt(1.8)*3.4) for _ in range(2)],1); ir=np.stack([filt(ir[:,i],250,5200) for i in(0,1)],1); ir/=np.sqrt((ir**2).sum(0))
 def rv(x,w): return x+w*np.stack([fftconvolve(x[:,i],ir[:,i])[:N] for i in(0,1)],1)
 music=rv(music,.30); fx=rv(fx,.14)
+# The voice: rumble out, a little presence, evened out, and each phrase put where it's said.
+subprocess.run(['ffmpeg','-v','error','-y','-i',P+'voice.mp3','-af','highpass=f=75,equalizer=f=260:t=q:w=1:g=-1.5,equalizer=f=3600:t=q:w=1:g=2,volume=14dB,acompressor=threshold=-22dB:ratio=2.5:attack=8:release=140:makeup=2,alimiter=limit=0.7:level=false','-ar',str(sr),'-ac','1','-c:a','pcm_f32le',out+'.voice.wav'],check=True)
+v=wavfile.read(out+'.voice.wav')[1].astype(float); voice=np.zeros((N,2)); talk=np.zeros(N); said=[]
+for s in L['scenes']:
+    for name,at in s['say']:
+        a,z,words=L['PHRASES'][name]; lead=min(a,.05); x=v[int((a-lead)*sr):int((z+.13)*sr)].copy(); f=int(.03*sr)
+        x[:f]*=np.linspace(0,1,f); x[-3*f:]*=np.linspace(1,0,3*f)
+        t0=s['t0']+at; add(voice,t0-lead,x); said.append((t0,t0+z-a,words)); talk[max(0,int((t0-.15)*sr)):int((t0+z-a+.3)*sr)]=1
+for (_,e,w1),(b2,_,w2) in zip(said,said[1:]): assert b2-e>.1,(w1,w2,b2-e)
+assert said[-1][1]<T-.3
+h=np.hanning(int(.25*sr)); talk=fftconvolve(talk,h/h.sum(),'same').clip(0,1)[:,None]
+rms=lambda x:np.sqrt((x[np.abs(x).max(1)>1e-3]**2).mean())
+g=.34*rms(voice)/rms(music) # music sits about 9 dB under the voice, 16 dB while it speaks
+music=music*g*(1-.55*talk); fx=fx*g*1.25*(1-.35*talk)
+speak=talk[:,0]>.9; print('voice over bed, dB:',round(20*np.log10(np.sqrt((voice[speak]**2).mean())/np.sqrt(((music+fx)[speak]**2).mean())),1))
+music=music+voice
+def stamp(t): ms=int(round(t*1000)); return f'{ms//3600000:02}:{ms//60000%60:02}:{ms//1000%60:02},{ms%1000:03}'
+with open(out[:-4]+'.srt','w') as f:
+    for i,(a,z,w) in enumerate(said): f.write(f'{i+1}\n{stamp(a)} --> {stamp(min(z+.6,said[i+1][0]-.02 if i+1<len(said) else T))}\n{w}\n\n')
 fade=np.ones(N); k=int(1.4*sr); e=int(T*sr); fade[e-k:e]=np.linspace(1,0,k)**1.3; fade[e:]=0
 def save(x,p): x=(x*fade[:,None])[:e]; wavfile.write(p,sr,(np.clip(x/max(1e-9,np.abs(x).max())*.7,-1,1)*32767).astype(np.int16))
 save(music+fx,out+'.raw.wav')

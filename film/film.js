@@ -24,6 +24,8 @@ function say(t, lines, { x = X, y, size = V ? 100 : 104, gap = 1.06, out = 1e9 }
     st.drawText(text, x, y + i * size * gap + (1 - p) * 34, { size, weight: 700, family: "Gabarito", color, letterSpacing: -size * 0.018, alpha: p * (1 - smoothstep(out, out + 0.25, t)) });
   });
 }
+// When this scene's lines of text appear, in the scene's own time.
+let cue = [];
 const bg = (c) => { ctx.fillStyle = c; ctx.fillRect(0, 0, W, H); };
 // world point (wx, wy) sits at screen point (sx, sy)
 function world(wx, wy, sx, sy, z, fn) { ctx.save(); ctx.translate(sx, sy); ctx.scale(z, z); ctx.translate(-wx, -wy); fn(); ctx.restore(); }
@@ -52,7 +54,7 @@ const S = {
       step(1.75, -790, 26, grown);
     });
     const ink = V ? C.onForest : C.ink;
-    say(t, [["You never quit", 0.05, ink], ["these shoes.", 0.25, ink], ["You outgrew them.", 2.35, V ? "#F3CF8A" : C.primary]], { y: V ? 1390 : 235, size: V ? 112 : 104 });
+    say(t, [["You never quit", cue[0], ink], ["these shoes.", cue[1], ink], ["You outgrew them.", cue[2], V ? "#F3CF8A" : C.primary]], { y: V ? 1390 : 235, size: V ? 112 : 104 });
   },
   marks(t) {
     const p = Easing.easeInOutCubic(t / 4.1), z = 1.95;
@@ -62,7 +64,7 @@ const S = {
       const lift = 1 - clamp((t - times[i] + 0.25) / 0.25) + clamp((t - times[i] - 0.35) / 0.2);
       pencil(ctx, 12 + 62 * a, next[0], Math.min(1, Math.max(0, lift)));
     });
-    say(t, [["Habits can go", 0.1, C.ink], ["the same way.", 0.25, C.ink], ["A day at a time.", 1.9, C.primary]], { y: V ? 640 : 400 });
+    say(t, [["Habits can go", cue[0], C.ink], ["the same way.", cue[1], C.ink], ["A day at a time.", cue[2], C.primary]], { y: V ? 640 : 400 });
   },
   night(t, sprout) {
     world(V ? 75 : 60, lerp(-790, -880, clamp(t / 5.4)), V ? W * 0.86 : W * 0.77, V ? 1000 : 600, 1.95, () => {
@@ -80,9 +82,9 @@ const S = {
       leafShape(ctx, sx, sy, lerp(-0.75, -0.2, wipe), 150 * g + wipe * 9000, 68 * g + wipe * 8200, wipe > 0.55 ? C.wall : C.leaf, wipe > 0 ? null : "#5FAE80");
     }
   },
-  nomark(t) { S.night(t); say(t, [["But a day", 0.2, C.onForest], ["you didn\u2019t smoke", 0.35, C.onForest], ["leaves no mark.", 1.5, C.onForestMuted]], { y: V ? 640 : 400 }); },
+  nomark(t) { S.night(t); say(t, [["But a day", cue[0], C.onForest], ["you didn\u2019t smoke", cue[1], C.onForest], ["leaves no mark.", cue[2], C.onForestMuted]], { y: V ? 640 : 400 }); },
   leaf(t) {
-    if (t < 1.56) { S.night(4 + t, t); say(t, [["So Outgrow", 0.1, C.onForest]], { y: V ? 330 : 500 }); return; }
+    if (t < 1.56) { S.night(4 + t, t); say(t, [["So Outgrow", cue[0], C.onForest]], { y: V ? 330 : 500 }); return; }
     S.checkin(t - 1.56, true);
   },
   checkin(t, joined) {
@@ -94,7 +96,7 @@ const S = {
     ctx.translate(fx, V ? fy : lerp(fy, H / 2, z)); ctx.scale(k, k); ctx.translate(-fx, -fy);
     phone(ctx, clip("checkin", ct), px, py + (1 - e) * 900, w, { taps: [[1.0, 277, 390]], time: ct });
     ctx.restore();
-    say(t, joined ? [["So Outgrow", -1, C.muted], ["gives it a leaf.", 0.1, C.ink]] : [["Every day you", -0.15, C.muted], ["didn\u2019t, a leaf.", 0.25, C.ink]], { y: V ? 330 : 500 });
+    say(t, joined ? [["So Outgrow", -1, C.muted], ["gives it a leaf.", cue[1] - 1.56, C.ink]] : [["Every day you", cue[0] - 0.15, C.muted], ["didn\u2019t, a leaf.", cue[1], C.ink]], { y: V ? 330 : 500 });
   },
   ring(t) {
     bg(C.forest);
@@ -105,7 +107,7 @@ const S = {
     const day = Math.min(27, Math.floor(grow));
     st.drawText(String(day), cx, cy + 50, { size: 250, weight: 700, family: "Gabarito", color: C.onForest, align: "center", letterSpacing: -6 });
     st.drawText("clean days", cx, cy + 122, { size: 46, weight: 600, family: "Manrope", color: C.onForestMuted, align: "center" });
-    say(t, [["Every clean day,", -0.15, C.onForestMuted], ["the vine grows.", 0.7, C.onForest]], { y: V ? 330 : 505, size: V ? 100 : 92 });
+    say(t, cut === "play" ? [["Every clean day,", cue[0] - 0.15, C.onForestMuted], ["the vine grows.", cue[1], C.onForest]] : [["Every day you", cue[0], C.onForestMuted], ["didn\u2019t, a leaf.", cue[1], C.onForest]], { y: V ? 330 : 505, size: V ? 100 : 92 });
   },
   urge(t) {
     bg(C.surface);
@@ -127,14 +129,14 @@ const S = {
       if (t > 3.6) phone(ctx, clip("breathe", t - 3.6 + 0.45), lerp(W * 1.25, W * 0.85, swap), y, w, { dark: true });
     }
     const size = V ? 100 : 92, ty = V ? 330 : 300;
-    say(t, [["When an urge hits,", -0.15, C.muted], ["ride it out.", 1.3, C.ink]], { y: ty, size, out: 3.45 });
-    say(t, [["One slow breath", 3.75, C.muted], ["at a time.", 3.95, C.ink]], { y: ty, size });
+    say(t, [["When an urge hits,", cue[0] - 0.15, C.muted], ["ride it out.", cue[1], C.ink]], { y: ty, size, out: 3.45 });
+    say(t, [["One slow breath", cue[2], C.muted], ["at a time.", cue[3], C.ink]], { y: ty, size });
   },
   slip(t) {
     bg(C.slipSoft);
     const ct = t + 0.1, e = spring(t + 0.22, { stiffness: 150, damping: 19 });
     phone(ctx, clip("slip", ct), V ? W / 2 : W * 0.72, (V ? 1250 : H / 2) + (1 - e) * 900, V ? 640 : 450, { taps: [[0.7, 114, 390], [2.0, 63, 337], [2.6, 219, 387], [3.7, 195, 802]], time: ct });
-    say(t, [["And if you slip,", -0.15, "#7A6236"], ["that\u2019s a leaf too.", 1.2, C.ink]], { y: V ? 330 : 505 });
+    say(t, [["And if you slip,", cue[0] - 0.15, "#7A6236"], ["that\u2019s a leaf too.", cue[1], C.ink]], { y: V ? 330 : 505 });
   },
   amber(t) {
     bg(C.forest);
@@ -152,20 +154,20 @@ const S = {
     const n = 27 + (t > 2.5 ? 1 : 0) + (t > 3.0 ? 1 : 0);
     st.drawText(String(n), cx, cy + 50, { size: 250, weight: 700, family: "Gabarito", color: C.onForest, align: "center", letterSpacing: -6 });
     st.drawText("clean days", cx, cy + 122, { size: 46, weight: 600, family: "Manrope", color: C.onForestMuted, align: "center" });
-    say(t, [["All you\u2019ve grown", 0.9, C.onForestMuted], ["is still there.", 1.5, C.onForest]], { y: V ? 330 : 505, size: V ? 100 : 92 });
+    say(t, [["All you\u2019ve grown", cue[0], C.onForestMuted], ["is still there.", cue[1], C.onForest]], { y: V ? 330 : 505, size: V ? 100 : 92 });
   },
   insights(t) {
     bg(C.surface);
     const e = spring(t + 0.22, { stiffness: 150, damping: 19 }), k = 1 + t * 0.03;
     ctx.save(); const px = V ? W / 2 : W * 0.72, py = V ? 1260 : H / 2 + 120; const top = V ? 540 : py; ctx.translate(px, top); ctx.scale(k, k);
     phone(ctx, insights, 0, (V ? 640 * 1.082 + 18 : 0) + (1 - e) * 900, V ? 640 : 560, { noBar: true }); ctx.restore();
-    say(t, [["You start to see", -0.15, C.muted], ["what sets it off.", 0.5, C.ink]], { y: V ? 330 : 505 });
+    say(t, [["You start to see", cue[0] - 0.15, C.muted], ["what sets it off.", cue[1], C.ink]], { y: V ? 330 : 505 });
   },
   door(t) {
     const d = t < 0.95 ? Easing.easeInCubic(clamp((t - 0.1) / 0.85)) * 0.93 + 0.07 : 1, hit = t > 0.95 ? Math.exp(-(t - 0.95) * 11) * 8 : 0, z = (V ? 1.12 : 1.02) * (1 + t * 0.008);
     world(580, V ? -900 : -640, W / 2 + hit * Math.cos(t * 70), H / 2, z, () => room(ctx, 14 + t, { door: d }));
     const size = V ? 96 : 90, y = V ? 830 : 340;
-    [["No account.", 1.15], ["No ads.", 1.85], ["No internet access.", 2.55]].forEach(([s, at], i) => {
+    [["No account.", cue[0]], ["No ads.", cue[1]], ["No internet access.", cue[2]]].forEach(([s, at], i) => {
       if (t < at) return; const p = Easing.easeOutQuart((t - at) / 0.45);
       st.drawText(s, W / 2, y + i * size * 1.22 + (1 - p) * 26, { size, weight: 700, family: "Gabarito", color: C.onForest, align: "center", alpha: p, letterSpacing: -2 });
     });
@@ -178,8 +180,8 @@ const S = {
       shoe(ctx, -262, -7, 1, { main: C.amberDeep, deep: "#A87317" }); plant(ctx, 0.05 + 0.95 * Easing.easeInOutCubic(t / 5.2)); shoe(ctx, -300, 14, 1, kid);
     });
     const size = V ? 96 : 84, y = V ? 1420 : 210, ink = V ? C.onForest : C.ink;
-    say(t, [["One day you\u2019ll notice", 0.3, ink], ["you haven\u2019t thought", 0.75, ink], ["about it in a while.", 1.2, ink]], { y, size, out: 4.3 });
-    say(t, [["That\u2019s", 4.65, V ? "#F3CF8A" : C.primary], ["outgrowing it.", 4.8, V ? "#F3CF8A" : C.primary]], { y: y + (V ? 50 : 60), size: V ? 124 : 128 });
+    say(t, [["One day you\u2019ll notice", cue[0], ink], ["you haven\u2019t thought", cue[1], ink], ["about it in a while.", cue[2], ink]], { y, size, out: cue[3] - 0.3 });
+    say(t, [["That\u2019s", cue[3], V ? "#F3CF8A" : C.primary], ["outgrowing it.", cue[4], V ? "#F3CF8A" : C.primary]], { y: y + (V ? 50 : 60), size: V ? 124 : 128 });
     // hand over to the end card through a leaf
     const w = Easing.easeInCubic((t - 6.45) / 0.55); if (w > 0) leafShape(ctx, V ? W * 0.3 : W * 0.55, H * 1.05, -1.1, w * 9000, w * 8600, C.forest);
   },
@@ -188,15 +190,21 @@ const S = {
     const cx = W / 2, cy = V ? 780 : 370, g = spring(t - 0.05, { stiffness: 110, damping: 15 });
     ctx.save(); ctx.translate(cx, cy); ctx.scale(0.42 * g, 0.42 * g); ctx.rotate((1 - g) * -0.7); ctx.translate(-292, -292); ctx.fillStyle = C.leaf; ctx.fill(new Path2D(LOGO), "evenodd"); ctx.restore();
     const line = (s, y, size, color, at, weight = 700, family = "Gabarito") => { if (t < at) return; const p = Easing.easeOutQuart((t - at) / 0.5); st.drawText(s, cx, y + (1 - p) * 26, { size, weight, family, color, align: "center", alpha: p, letterSpacing: family === "Gabarito" ? -size * 0.018 : 0 }); };
-    line("Outgrow", cy + 262, V ? 150 : 140, C.onForest, 0.25);
-    if (V) { line("You don\u2019t beat a habit.", cy + 400, 70, C.onForestMuted, 0.75); line("You outgrow it.", cy + 482, 70, C.onForestMuted, 0.95); }
-    else line("You don\u2019t beat a habit. You outgrow it.", cy + 372, 62, C.onForestMuted, 0.75);
-    if (!play) line("Free for Android at outgroww.vercel.app", cy + (V ? 640 : 510), 36, C.leaf, 1.7, 700, "Manrope");
+    line("Outgrow", cy + 262, V ? 150 : 140, C.onForest, cue[0]);
+    if (V) { line("You don\u2019t beat a habit.", cy + 400, 70, C.onForestMuted, cue[1]); line("You outgrow it.", cy + 482, 70, C.leaf, cue[2]); }
+    else {
+      // one line, in two halves
+      const font = { size: 62, weight: 700, family: "Gabarito", letterSpacing: -1.1 }; ctx.font = "700 62px Gabarito"; ctx.letterSpacing = "-1.1px";
+      const a = "You don\u2019t beat a habit. ", b = "You outgrow it.", wa = ctx.measureText(a).width, x = cx - (wa + ctx.measureText(b).width) / 2; ctx.letterSpacing = "0px";
+      [[a, x, cue[1], C.onForestMuted], [b, x + wa, cue[2], C.leaf]].forEach(([s, sx, at, color]) => { if (t < at) return; const p = Easing.easeOutQuart((t - at) / 0.5); st.drawText(s.trim(), sx, cy + 372 + (1 - p) * 26, { ...font, color, alpha: p }); });
+    }
+    if (!play) line("Free for Android at outgroww.vercel.app", cy + (V ? 640 : 510), 36, C.onForest, cue[3], 700, "Manrope");
   },
   endplay(t) { S.end(t, true); },
 };
 await Promise.all([...waits, document.fonts.load("700 40px Gabarito"), document.fonts.load("700 40px Manrope"), document.fonts.load("600 40px Manrope"), document.fonts.load("700 40px Caveat")]);
 st.start((t) => {
   const sc = scenes.findLast((s) => t >= s.t0 - 1e-6) || scenes[0];
+  cue = (sc.text || []).map((v) => v * sc.k);
   ctx.globalAlpha = 1; S[sc.id]((t - sc.t0) * sc.k);
 });
