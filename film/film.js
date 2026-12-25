@@ -2,6 +2,7 @@ import { ExplainerStage } from "/core/runtime/stage.js";
 import { clamp, lerp, Easing, smoothstep, spring, TAU } from "/core/runtime/motion.js";
 import { C, LOGO, room, shoe, kid, grown, leg, pencil, pencilMark, plant, ring, leafShape, phone } from "./art.js";
 import { layout } from "./timeline.js";
+import { QR } from "./qr.js";
 
 const q = new URLSearchParams(location.search), cut = q.get("cut") || "film";
 const { scenes, total } = layout(cut);
@@ -41,11 +42,31 @@ function drawMarks(p) {
 const shade = (hex) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.72).toString(16).padStart(2, "0")).join("");
 const TAGS = [["Scrolling", "#7FB0B5", "#5C8C92"], ["Sugar", "#E39A7B", "#BF7455"], ["Smoking", "#9DA79A", "#778274"], ["Late nights", "#7E8DB8", "#5D6B96"], ["Gaming", "#D9BE58", "#B2973A"], ["Shopping", "#D48BA0", "#AF667C"], ["Nail biting", "#8CCBA3", "#5FA079"], ["", C.amber, C.amberDeep]];
 const RINGS = [["Scrolling", 22, [7, 14]], ["Sugar", 12, [6]], ["Smoking", 27, [7]], ["Late nights", 8, []]];
+// What's on the phone in the hook. Drawn round (0, 0) for a 610 by 1320 screen.
+function feed(i) {
+  const dot = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); };
+  const poly = (c, ...p) => { ctx.fillStyle = c; ctx.beginPath(); p.forEach(([x, y], n) => (n ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath(); ctx.fill(); };
+  const box = (x, y, w, h, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); };
+  const back = ["#E39A7B", "#5D6B96", "#D9BE58", "#5C8C92", "#D48BA0", "#7E8DB8", "#C98F2B", "#5FA079"][i]; box(-700, -1000, 1400, 2000, 0, back);
+  [
+    () => { poly("#3A2A24", [-150, -60], [-130, -260], [-20, -150]); poly("#3A2A24", [150, -60], [130, -260], [20, -150]); dot(0, 0, 175, "#3A2A24"); dot(-65, -20, 30, "#F6E7A8"); dot(65, -20, 30, "#F6E7A8"); dot(-65, -20, 12, "#17120F"); dot(65, -20, 12, "#17120F"); poly("#E39A9A", [-18, 40], [18, 40], [0, 62]); },
+    () => { box(-230, -34, 460, 68, 20, "#DDE3F2"); [-1, 1].forEach((s) => { box(s * 170 - 38, -150, 76, 300, 22, "#1F2740"); box(s * 245 - 28, -105, 56, 210, 18, "#1F2740"); }); },
+    () => { ctx.fillStyle = "#B7472F"; ctx.beginPath(); ctx.arc(0, 0, 215, 0, Math.PI); ctx.fill(); box(-235, -26, 470, 52, 26, "#FFF8E8"); for (let n = -3; n < 4; n++) dot(n * 54, -36 - (n % 2 ? 18 : 0), 36, "#F6E0A0"); ctx.strokeStyle = "#5B3A22"; ctx.lineWidth = 16; ctx.lineCap = "round"; for (const d of [0, 46]) { ctx.beginPath(); ctx.moveTo(30 + d, -40); ctx.lineTo(190 + d, -290); ctx.stroke(); } },
+    () => { dot(0, -60, 130, "#F6D27A"); poly("#2E4F54", [-420, 330], [-120, -40], [140, 330]); poly("#234044", [-120, 330], [170, 20], [470, 330]); box(-700, 320, 1400, 700, 0, "#1B3337"); },
+    () => { dot(0, -30, 190, "#FFF1E0"); dot(-65, -60, 20, "#4A2630"); dot(65, -60, 20, "#4A2630"); ctx.strokeStyle = "#4A2630"; ctx.lineWidth = 18; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(0, -20, 95, 0.25, Math.PI - 0.25); ctx.stroke(); },
+    () => { box(-240, -80, 480, 150, 50, "#E8B75A"); box(-150, -170, 290, 130, 50, "#E8B75A"); box(-120, -145, 105, 80, 16, "#DDEBF2"); box(10, -145, 105, 80, 16, "#DDEBF2"); dot(-135, 75, 52, "#1F2740"); dot(135, 75, 52, "#1F2740"); },
+    () => { box(-150, -200, 300, 400, 30, "#FFF8E8"); box(-105, -140, 210, 26, 13, "#C98F2B"); box(-105, -80, 170, 26, 13, "#E8CF9B"); box(-105, -20, 190, 26, 13, "#E8CF9B"); box(-105, 40, 130, 26, 13, "#E8CF9B"); },
+    () => { ctx.strokeStyle = "#1C4531"; ctx.lineWidth = 18; ctx.beginPath(); ctx.moveTo(0, 200); ctx.lineTo(0, -140); ctx.stroke(); box(-90, 170, 180, 150, 20, "#F2F8F1"); },
+  ][i]();
+  // likes, comments, sends
+  for (const y of [180, 290, 400]) dot(245, y, 34, "rgba(255,255,255,.85)");
+  box(-265, 480, 300, 26, 13, "rgba(255,255,255,.8)"); box(-265, 526, 210, 22, 11, "rgba(255,255,255,.55)");
+}
 const kidShoes = () => { shoe(ctx, -262, -7, 1, { main: C.amberDeep, deep: "#A87317" }); shoe(ctx, -300, 14, 1, kid); };
 
 /* ---------- scenes: t is scene time in its own base seconds ---------- */
 const S = {
-  shoes(t) {
+  shoesArt(t) {
     const p = Easing.easeInOutCubic((t - 1.1) / 1.1), z = V ? lerp(2.35, 1.42, p) : lerp(2.2, 1.15, p);
     const from = V ? [-200, 40, W / 2, 1150] : [-190, 40, W * 0.63, 965], to = V ? [-385, 40, W / 2, 1150] : [-390, 40, W * 0.775, 960];
     const [wx, wy, sx, sy] = mix(from, to, p), hit = t > 1.75 ? Math.exp(-(t - 1.75) * 9) * 9 : 0;
@@ -56,8 +77,37 @@ const S = {
       kidShoes();
       step(1.75, -790, 26, grown);
     });
+  },
+  shoes(t) {
+    S.shoesArt(t);
     const ink = V ? C.onForest : C.ink;
     say(t, [["You never quit", cue[0], ink], ["these shoes.", cue[1], ink], ["You outgrew them.", cue[2], V ? "#F3CF8A" : C.primary]], { y: V ? 1390 : 235, size: V ? 112 : 104 });
+  },
+  // a phone at night, one video after another, until one of them is a pair of small shoes
+  hook(t) {
+    bg("#0F1D16");
+    const px = W / 2, py = 1255, w = 610, h = (w * 844) / 390, b = 17, R = 70;
+    const glow = ctx.createRadialGradient(px, py, 100, px, py, 1150); glow.addColorStop(0, "rgba(140,203,163,.34)"); glow.addColorStop(1, "rgba(140,203,163,0)"); ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+    const flicks = [0.3, 0.65, 0.95, 1.2, 1.45, 1.68, 1.9, 2.1], pos = flicks.reduce((a, at) => a + Easing.easeOutCubic(clamp((t - at) / 0.24)), 0);
+    const z = Easing.easeInOutCubic((t - 2.95) / 0.95), k = lerp(1, W / w, z), cy = lerp(py, H / 2, z);
+    const rw = lerp(w, W, z), rh = lerp(h, H, z), rr = R * (1 - z);
+    ctx.save(); ctx.shadowColor = "rgba(0,0,0,.6)"; ctx.shadowBlur = 90; ctx.shadowOffsetY = 40; ctx.fillStyle = "#050B08"; ctx.beginPath(); ctx.roundRect(px - rw / 2 - b * k, cy - rh / 2 - b * k, rw + 2 * b * k, rh + 2 * b * k, rr + b * k); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.roundRect(px - rw / 2, cy - rh / 2, rw, rh, rr); ctx.clip();
+    for (let i = Math.floor(pos); i <= Math.floor(pos) + 1 && i <= flicks.length; i++) {
+      const y = cy - rh / 2 + (i - pos) * rh;
+      ctx.save(); ctx.beginPath(); ctx.rect(px - rw / 2, y, rw, rh); ctx.clip();
+      if (i === flicks.length) { const s = rh / H; ctx.translate(px - (W * s) / 2, y); ctx.scale(s, s); S.shoesArt(0); }
+      else { ctx.translate(px, y + rh / 2); feed(i); }
+      ctx.restore();
+    }
+    // the clock runs on
+    const mins = 11 * 60 + 48 + Math.round(60 * clamp(pos / flicks.length)), hh = Math.floor(mins / 60);
+    ctx.globalAlpha = 1 - clamp(z * 4); ctx.fillStyle = "rgba(5,11,8,.72)"; ctx.beginPath(); ctx.roundRect(px - 105, cy - rh / 2 + 34, 210, 74, 37); ctx.fill();
+    ctx.fillStyle = "#FFFFFF"; ctx.font = "700 46px Manrope"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(`${hh}:${String(mins % 60).padStart(2, "0")}`, px, cy - rh / 2 + 73); ctx.textAlign = "left"; ctx.globalAlpha = 1;
+    ctx.restore();
+    // the thumb
+    flicks.forEach((at) => { const d = (t - at + 0.06) / 0.28; if (d < 0 || d > 1) return; ctx.globalAlpha = 0.5 * Math.sin(Math.PI * d); ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.arc(px + 150, lerp(py + 330, py - 30, Easing.easeOutCubic(d)), 52, 0, TAU); ctx.fill(); ctx.globalAlpha = 1; });
+    say(t, [["You said", cue[0], C.onForest], ["\u201cone more video.\u201d", cue[1], C.onForest], ["An hour ago.", cue[2], C.amber]], { y: 285, size: 112, gap: 1.02, out: 2.95 });
   },
   marks(t) {
     const p = Easing.easeInOutCubic(t / 4.1), z = 1.95;
@@ -73,10 +123,10 @@ const S = {
   shelf(t) {
     bg(C.wall);
     const cols = V ? 2 : 4, cw = 400, rh = V ? 372 : 400, at = (i) => [(i % cols) * cw + 200, Math.floor(i / cols) * rh];
-    const all = V ? [400, 520, W / 2, 1010, 0.92] : [800, 150, W / 2, 560, 1.04], stops = [-1, 0.95, 1.75, 2.7, 3.75];
+    const all = V ? [400, 520, W / 2, 1010, 0.92] : [800, 150, W / 2, 560, 1.04], reel = cut === "reel", n = reel ? 3 : 4, stops = reel ? [-1, 2.1, 3.05, 3.8] : [-1, 0.95, 1.75, 2.7, 3.75];
     const view = (i) => { const [x, y] = at(i), z = V ? 2.3 : 2.35; return [x + (V ? 0 : 0), y + 10, W / 2, H / 2, z]; };
     let v = view(0);
-    for (let i = 1; i < 5; i++) v = mix(v, i < 4 ? view(i) : all, Easing.easeInOutCubic((t - stops[i]) / (i < 4 ? 0.5 : 0.95)));
+    for (let i = 1; i <= n; i++) v = mix(v, i < n ? view(i) : all, Easing.easeInOutCubic((t - stops[i]) / (i < n ? 0.5 : V ? 0.65 : 0.95)));
     const [wx, wy, sx, sy, z] = v;
     world(wx, wy, sx, sy, z, () => {
       for (let r = 0; r < Math.ceil(TAGS.length / cols); r++) {
@@ -92,7 +142,8 @@ const S = {
         ctx.restore();
       });
     });
-    say(t, [["Whatever yours is.", cue[0], C.primary]], { y: V ? 300 : 175, x: V ? X : W / 2 - 425, size: V ? 108 : 104 });
+    if (reel) say(t, [["You can outgrow", cue[1], C.primary]], { y: 330, size: 112, out: 2.85 });
+    say(t, [["Whatever yours is.", cue[0] + (reel ? 0.35 : V ? 0.15 : 0), C.primary]], { y: V ? 300 : 175, x: V ? X : W / 2 - 425, size: V ? 108 : 104 });
   },
   night(t) {
     world(V ? 75 : 60, lerp(-790, -880, clamp(t / 5.4)), V ? W * 0.86 : W * 0.77, V ? 1000 : 600, 1.95, () => {
@@ -135,6 +186,15 @@ const S = {
     const y = V ? 330 : 500, size = V ? 100 : 92;
     say(t, [["Outgrow is for the", cue[0], C.muted], ["ones you want to leave.", cue[1], C.ink]], { y, size: V ? 92 : 86, out: cue[2] - 0.3 });
     say(t, [["Every day you", cue[2], C.muted], ["didn\u2019t, a leaf.", cue[3] - 0.95, C.ink]], { y, size: size + 10 });
+  },
+  tap(t) {
+    bg(C.wall);
+    const ct = clamp(t - 1.0, 0, 1.75), z = Easing.easeInOutCubic((t - 0.5) / 1.1), e = spring(t + 0.1, { stiffness: 150, damping: 19 }), w = 660, top = 640, k = 1 + z * 0.36;
+    ctx.save(); ctx.translate(W / 2, top + 330); ctx.scale(k, k); ctx.translate(-W / 2, -top - 330 - z * 190);
+    phone(ctx, clip("checkin", ct), W / 2, top + w * 1.082 + (1 - e) * 900, w, { taps: [[1.0, 277, 390]], time: ct }); ctx.restore();
+    const veil = ctx.createLinearGradient(0, 590, 0, 650); veil.addColorStop(0, C.wall); veil.addColorStop(1, "rgba(221,235,222,0)"); ctx.fillStyle = C.wall; ctx.fillRect(0, 0, W, 591); ctx.fillStyle = veil; ctx.fillRect(0, 590, W, 60);
+    say(t, [["Every day", cue[0], C.muted], ["you don\u2019t,", cue[1], C.muted], ["tap once.", cue[2], C.ink]], { y: 290, size: 112, gap: 1.02, out: cue[3] - 0.25 });
+    say(t, [["It grows", cue[3], C.primary], ["a leaf.", cue[3] + 0.2, C.primary]], { y: 350, size: 136, gap: 1.02 });
   },
   rings(t) {
     bg(C.forest);
@@ -205,7 +265,7 @@ const S = {
     const n = 27 + (t > 2.5 ? 1 : 0) + (t > 3.0 ? 1 : 0);
     st.drawText(String(n), cx, cy + 50, { size: 250, weight: 700, family: "Gabarito", color: C.onForest, align: "center", letterSpacing: -6 });
     st.drawText("clean days", cx, cy + 122, { size: 46, weight: 600, family: "Manrope", color: C.onForestMuted, align: "center" });
-    say(t, [["Here, you keep", cue[0], C.onForestMuted], ["every day", cue[1], C.onForest], ["you\u2019ve grown.", cue[2], C.onForest]], { y: V ? 290 : 450, size: V ? 100 : 98 });
+    say(t, cut === "reel" ? [["If you slip,", cue[0], C.onForestMuted], ["that\u2019s okay.", cue[1], C.onForest], ["Your leaves stay.", cue[2], C.leaf]] : [["Here, you keep", cue[0], C.onForestMuted], ["every day", cue[1], C.onForest], ["you\u2019ve grown.", cue[2], C.onForest]], { y: V ? 290 : 450, size: V ? 100 : 98 });
   },
   insights(t) {
     bg(C.surface);
@@ -233,7 +293,7 @@ const S = {
     const d = t < 0.95 ? Easing.easeInCubic(clamp((t - 0.1) / 0.85)) * 0.93 + 0.07 : 1, hit = t > 0.95 ? Math.exp(-(t - 0.95) * 11) * 8 : 0, z = (V ? 1.12 : 1.02) * (1 + t * 0.008);
     world(580, V ? -900 : -640, W / 2 + hit * Math.cos(t * 70), H / 2, z, () => room(ctx, 14 + t, { door: d }));
     const size = V ? 96 : 90, y = V ? 830 : 340;
-    [["No account.", cue[0]], ["No ads.", cue[1]], ["No internet access.", cue[2]]].forEach(([s, at], i) => {
+    (cut === "reel" ? [["No feed.", cue[0]], ["No ads.", cue[1]], ["It can\u2019t go online.", cue[2]]] : [["No account.", cue[0]], ["No ads.", cue[1]], ["No internet access.", cue[2]]]).forEach(([s, at], i) => {
       if (t < at) return; const p = Easing.easeOutQuart((t - at) / 0.45);
       st.drawText(s, W / 2, y + i * size * 1.22 + (1 - p) * 26, { size, weight: 700, family: "Gabarito", color: C.onForest, align: "center", alpha: p, letterSpacing: -2 });
     });
@@ -265,6 +325,20 @@ const S = {
       [[a, x, cue[1], C.onForestMuted], [b, x + wa, cue[2], C.leaf]].forEach(([s, sx, at, color]) => { if (t < at) return; const p = Easing.easeOutQuart((t - at) / 0.5); st.drawText(s.trim(), sx, cy + 372 + (1 - p) * 26, { ...font, color, alpha: p }); });
     }
     if (!play) line("Free for Android at outgroww.vercel.app", cy + (V ? 640 : 510), 36, C.onForest, cue[3], 700, "Manrope");
+  },
+  qr(t) {
+    bg(C.forest);
+    const cx = W / 2, g = spring(t - 0.05, { stiffness: 120, damping: 16 }), q = 540, top = 660, cell = q / QR.length, pad = cell * 4;
+    ctx.save(); ctx.translate(cx, 262); ctx.scale(0.17 * g, 0.17 * g); ctx.translate(-292, -292); ctx.fillStyle = C.leaf; ctx.fill(new Path2D(LOGO), "evenodd"); ctx.restore();
+    const line = (s, y, size, color, at, family = "Gabarito", x = cx, align = "center") => { if (t < at) return; const p = Easing.easeOutQuart((t - at) / 0.45); st.drawText(s, x, y + (1 - p) * 24, { size, weight: 700, family, color, align, alpha: p, letterSpacing: family === "Gabarito" ? -size * 0.018 : 0 }); };
+    line("Get Outgrow.", 425, 112, C.onForest, cue[0]);
+    ctx.save(); ctx.translate(cx, top + q / 2); ctx.scale(g, g); ctx.translate(-q / 2, -q / 2);
+    ctx.fillStyle = "#FFFFFF"; ctx.beginPath(); ctx.roundRect(-pad, -pad, q + 2 * pad, q + 2 * pad, 44); ctx.fill();
+    ctx.fillStyle = "#10241A"; QR.forEach((row, y) => [...row].forEach((c, x) => { if (c === "1") ctx.fillRect(x * cell - 0.3, y * cell - 0.3, cell + 0.6, cell + 0.6); })); ctx.restore();
+    line("outgroww.vercel.app", 1365, 62, C.onForest, 0.45, "Manrope");
+    line("On this phone? Screenshot it, then scan.", 1425, 36, C.onForestMuted, 0.75, "Manrope");
+    line("It\u2019s free.", 530, 92, C.leaf, cue[1]);
+    line("Then put the phone down.", 1540, 72, C.onForest, cue[2]);
   },
   endplay(t) { S.end(t, true); },
 };
