@@ -36,10 +36,10 @@ G=dict(step=.75,click=.28,marker=.3,whoosh=.4,leaf=.34,amber=.42,door=.7)
 S={s['id']:s for s in L['scenes']}
 for s in L['scenes']:
     for t,k,g in L['CUES'][s['id']]: add(fx,s['t0']+t/s['k'],F[k](),g*G[k],.15)
-# each leaf on the big ring plays a note as it opens
+# each leaf on the rings plays a note as it opens
 sc=[62,64,66,69,71,74,76,78,81,83,86]
-r=S['ring']
-for i in range(4,27): add(fx,r['t0']+(i-4)/23*4.1/r['k'],pluck(sc[min(10,(i-4)//2)]+(0 if i%2 else 12)-(12 if i>22 else 0),1.0),.13,(i%3-1)*.4)
+if 'rings' in S:
+    for i in range(26): add(fx,S['rings']['t0']+.15+2.3*(i/26)**1.5,pluck(sc[min(10,i//2)]+(0 if i%2 else 12)-(12 if i>21 else 0),1.0),.12,(i%3-1)*.4)
 # music: 84 bpm; chords Dadd9 Bm7 Gmaj7 A; sparse, thins out for the "no mark" beat and opens up at the end
 b=60/84; bar=b*4; ch=[(50,[62,66,69,76]),(47,[62,66,69,74]),(43,[59,62,66,71]),(45,[61,64,69,76])]
 quiet=[(S[k]['t0'],S[k]['t0']+S[k]['dur']) for k in('nomark',) if k in S]; end=S.get('end') or S['endplay']

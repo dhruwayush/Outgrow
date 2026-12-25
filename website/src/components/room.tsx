@@ -168,3 +168,37 @@ export function PlanterScene({ className }: { className?: string }) {
     </svg>
   );
 }
+
+const habits: [string, Colours][] = [
+  ["Scrolling", { main: "#7fb0b5", deep: "#5c8c92", inside: "#426569" }],
+  ["Sugar", { main: "#e39a7b", deep: "#bf7455", inside: "#8a543d" }],
+  ["Smoking", { main: "#9da79a", deep: "#778274", inside: "#565e54" }],
+  ["Late nights", { main: "#7e8db8", deep: "#5d6b96", inside: "#434d6c" }],
+  ["Gaming", { main: "#d9be58", deep: "#b2973a", inside: "#806d2a" }],
+  ["Shopping", { main: "#d48ba0", deep: "#af667c", inside: "#7e4959" }],
+  ["Nail biting", { main: "#8ccba3", deep: "#5fa079", inside: "#447357" }],
+  ["Something else", child],
+];
+
+/** Shelves of small shoes, one pair for each habit people come here to outgrow. */
+export function HabitShelves({ className = "" }: { className?: string }) {
+  return (
+    <ul className={`grid grid-cols-2 gap-y-10 sm:grid-cols-4 sm:gap-y-14 ${className}`}>
+      {habits.map(([name, colours], i) => (
+        <li key={name}>
+          <svg viewBox="-60 -160 360 160" aria-hidden="true" className="block w-full">
+            <Shoe x={38} y={-1} colours={{ ...colours, main: colours.deep, deep: colours.inside ?? "#a87317" }} />
+            <Shoe x={4} y={0} colours={colours} />
+          </svg>
+          <div className="h-3 border-b-4 border-[var(--post-shade)] bg-[var(--post)]" />
+          <div className="mx-auto h-5 w-0.5 bg-muted" />
+          <p
+            className={`mx-auto w-fit rounded-lg bg-[#fff8e8] px-3 py-1 font-hand text-2xl font-bold whitespace-nowrap text-[#17291f] shadow-[0_3px_0_rgb(14_36_23/0.12)] sm:px-4 sm:text-[1.7rem] ${i % 2 ? "rotate-1" : "-rotate-1"}`}
+          >
+            {name}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}

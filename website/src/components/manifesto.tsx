@@ -2,7 +2,7 @@ const lines: { text: string; slip?: boolean }[] = [
   { text: "You picked up this habit for a reason. Maybe it got you through something." },
   { text: "You don’t have to hate it, or yourself, to leave it behind." },
   { text: "Every day you didn’t, you grew a little. Nobody saw it, so we made it a leaf." },
-  { text: "Some days you’ll slip. That’s a leaf too. The vine keeps growing.", slip: true },
+  { text: "Some days you’ll slip. That’s okay. What counts is that you keep going.", slip: true },
   { text: "One day you’ll notice you haven’t thought about it in a while." },
 ];
 

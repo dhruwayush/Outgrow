@@ -10,7 +10,7 @@ const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], weight: "
 
 const title = "Outgrow: you don't beat a habit, you outgrow it";
 const description =
-  "Track the days you didn't. A free Android app where every clean day grows a leaf, and a slip never takes one away. No account, no ads.";
+  "Scrolling, sugar, smoking, whatever yours is: track the days you didn't. Every clean day grows a leaf, and a slip never takes one away. Free for Android.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(app.site),

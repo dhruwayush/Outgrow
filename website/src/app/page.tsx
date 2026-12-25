@@ -4,7 +4,7 @@ import { app, apkSize } from "@/components/app-info";
 import { Manifesto } from "@/components/manifesto";
 import { Mark } from "@/components/mark";
 import { Phone } from "@/components/phone";
-import { PlanterScene, ShoesScene } from "@/components/room";
+import { HabitShelves, PlanterScene, ShoesScene } from "@/components/room";
 import { SiteFooter } from "@/components/site-footer";
 import { TryRing } from "@/components/try-ring";
 
@@ -64,6 +64,13 @@ const privacy = [
   ],
 ];
 
+const differences = [
+  ["Made for", "Habits you want to start", "Habits you want to leave behind"],
+  ["What you log", "What you did", "The days you didn’t"],
+  ["After a slip", "The count goes back to zero", "An amber leaf. The streak restarts, the clean days stay"],
+  ["Where it’s kept", "Often in an account, online", "On your phone. The app can’t go online"],
+];
+
 export default function Home() {
   return (
     <>
@@ -112,6 +119,20 @@ export default function Home() {
       </div>
 
       <main>
+        <section className="overflow-hidden bg-tint">
+          <div className="py-20 lg:py-28">
+            <div className="wrap">
+              <h2 className="font-display text-[clamp(2.75rem,6vw,5rem)] leading-[0.98] font-bold tracking-tight">
+                Whatever yours is.
+              </h2>
+              <p className="mt-5 max-w-md text-lg leading-relaxed text-muted">
+                Track one habit or several. Each one gets its own ring, and grows at its own pace.
+              </p>
+            </div>
+            <HabitShelves className="mx-auto mt-14 max-w-6xl" />
+          </div>
+        </section>
+
         <section className="wrap py-24 lg:py-36">
           <Manifesto />
         </section>
@@ -148,7 +169,7 @@ export default function Home() {
             <div className="relative mx-auto h-[30rem] w-full max-w-md sm:h-[34rem]">
               <Phone
                 screen="home"
-                alt="Outgrow's Today screen: smoking, 9 clean days in a row, with buttons for I slipped and I didn't today"
+                alt="Outgrow's Today screen with several habits: scrolling in bed, 9 clean days in a row, then sugar and smoking, each with buttons for I slipped and I didn't today"
                 className="absolute top-20 right-0 left-0 mx-auto w-[17.5rem] sm:w-[19rem]"
               />
               <div className="absolute inset-x-0 top-0 mx-auto flex max-w-[22rem] gap-3 rounded-3xl bg-card p-4 shadow-[0_18px_50px_-18px_rgb(16_36_24/0.5)]">
@@ -193,14 +214,14 @@ export default function Home() {
 
         <section className="overflow-hidden">
           <div className="wrap grid gap-12 pt-20 lg:grid-cols-[1fr_1.1fr] lg:pt-28">
-            <Moment when="If you slip," what="an amber leaf.">
+            <Moment when="If you slip," what="that’s okay.">
               <p>
-                You&rsquo;re still bigger than you were. Your streak starts again, but the vine carries on past it with
-                every clean day still there.
+                What counts is that you keep going. A slip adds one amber leaf. Your streak starts again, but the vine
+                carries on past it with every clean day still there.
               </p>
               <p>
                 Note what set it off, if you want to. After a few, Insights shows you what time slips tend to come and
-                what&rsquo;s usually behind them.
+                what&rsquo;s usually behind them, so you know what to watch for.
               </p>
             </Moment>
             <div className="mx-auto flex h-[21rem] w-full max-w-lg justify-center gap-4 sm:h-[29rem] sm:gap-6">
@@ -218,10 +239,58 @@ export default function Home() {
           </div>
         </section>
 
+        <section className="wrap py-20 lg:py-28">
+          <h2 className="max-w-3xl font-display text-[clamp(2.25rem,4.4vw,3.75rem)] leading-[1.02] font-bold tracking-tight text-balance">
+            Why not just use a habit tracker?
+          </h2>
+          <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
+            Most of them are built to help you add something. Leaving something behind is a different job.
+          </p>
+          <table role="table" className="mt-12 block w-full text-left sm:table">
+            <thead role="rowgroup" className="sr-only sm:not-sr-only sm:table-header-group">
+              <tr role="row">
+                <td role="cell" className="w-1/4" />
+                <th role="columnheader" scope="col" className="w-[32%] pb-4 font-bold text-muted">
+                  Many habit trackers
+                </th>
+                <th role="columnheader" scope="col" className="pb-4 font-display text-2xl font-bold text-primary">
+                  Outgrow
+                </th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup" className="block sm:table-row-group">
+              {differences.map(([what, others, us]) => (
+                <tr
+                  key={what}
+                  role="row"
+                  className="block border-t border-line py-6 sm:table-row sm:py-0 sm:[&>*]:py-7 sm:[&>*]:align-baseline"
+                >
+                  <th role="rowheader" scope="row" className="block font-bold sm:table-cell sm:pr-6">
+                    {what}
+                  </th>
+                  <td role="cell" className="mt-2 block text-lg text-muted sm:table-cell sm:pr-8">
+                    <span className="sm:hidden">Many trackers: </span>
+                    {others}
+                  </td>
+                  <td
+                    role="cell"
+                    className="mt-1 block font-display text-2xl leading-tight font-bold text-primary sm:table-cell sm:text-[1.7rem]"
+                  >
+                    {us}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="mt-6 max-w-xl text-muted">
+            Trackers differ, and some do parts of this too. Outgrow is built around all of it.
+          </p>
+        </section>
+
         <section id="film" className="bg-forest text-on-forest">
           <div className="wrap py-20 lg:py-28">
             <h2 className="font-display text-[clamp(2.25rem,4.4vw,3.75rem)] leading-[1.02] font-bold tracking-tight">
-              The whole idea in a minute.
+              The whole idea in about a minute.
             </h2>
             <video
               controls

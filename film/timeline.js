@@ -1,49 +1,55 @@
-// Scene lengths in seconds. `base` is the length each scene was written for; a cut can run it faster or slower.
-export const BASE = { shoes: 4.8, marks: 4.4, nomark: 4.0, leaf: 6.4, ring: 5.0, urge: 7.6, slip: 5.6, amber: 4.8, insights: 3.4, door: 4.6, plant: 7.0, end: 5.0 };
-BASE.checkin = 4.8; BASE.endplay = 2.8;
+// Scene lengths in seconds. BASE is the length each scene was written for; a cut can run it faster or slower.
+export const BASE = { shoes: 4.8, marks: 4.4, shelf: 5.6, nomark: 4.0, start: 3.9, leave: 5.9, rings: 3.4, urge: 7.6, slip: 5.6, zero: 3.1, amber: 4.8, insights: 2.4, going: 3.4, door: 4.6, plant: 7.0, end: 5.0, endplay: 2.8 };
 // [scene, seconds it lasts, seconds its action was squeezed into (when that differs)]
 export const CUTS = {
-  film: [["shoes", 4.6, 4.8], ["marks", 4.2, 4.4], ["nomark", 4.0], ["leaf", 5.6, 6.4], ["ring", 4.2, 4.4], ["urge", 6.8, 7.0], ["slip", 4.9, 5.2], ["amber", 4.1, 4.4], ["insights", 2.9, 3.0], ["door", 4.5, 4.6], ["plant", 6.6], ["end", 5.4, 5.0]],
-  play: [["shoes", 3.6], ["checkin", 3.9, 4.4], ["ring", 3.5, 3.8], ["urge", 5.7, 6.0], ["slip", 3.9, 4.4], ["amber", 3.0, 3.2], ["door", 4.0, 3.6], ["endplay", 4.4, 2.8]],
+  film: [["shoes", 4.6, 4.8], ["marks", 4.2, 4.4], ["shelf", 5.6], ["nomark", 4.0], ["start", 3.9], ["leave", 5.9], ["rings", 3.4], ["urge", 6.3, 7.0], ["slip", 4.6, 5.0], ["zero", 3.1], ["amber", 4.5, 4.8], ["insights", 2.4], ["going", 3.4], ["door", 4.5, 4.6], ["plant", 6.6], ["end", 5.4, 5.0]],
+  play: [["shoes", 3.6], ["shelf", 5.4, 5.6], ["leave", 5.7], ["urge", 5.7, 6.0], ["slip", 3.9, 4.4], ["zero", 2.8], ["amber", 3.9, 4.0], ["door", 4.0, 3.6], ["endplay", 4.4, 2.8]],
 };
 // Where each phrase sits in voice.mp3, in seconds.
 export const PHRASES = {
-  quit: [0, 1.579, "You never quit these shoes."], outgrew: [2.156, 3.261, "You outgrew them."],
-  habits: [3.89, 5.444, "Habits can go the same way."], aday: [6.035, 7.139, "A day at a time."],
-  smoke: [7.698, 9.312, "But a day you didn\u2019t smoke"], nomark: [9.715, 10.592, "leaves no mark."],
-  leaf: [11.156, 12.854, "So Outgrow gives it a leaf."],
-  // 13.389 to 15.647 is "Every clean day, the vine grows.", left out because "vine" sounds like "wine".
-  urge: [16.147, 17.179, "When an urge hits,"], ride: [17.505, 18.198, "ride it out."], breath: [18.606, 20.451, "One slow breath at a time."],
-  slip: [20.889, 21.688, "And if you slip,"], too: [22.14, 23.02, "that\u2019s a leaf too."], grown: [23.405, 25.118, "All you\u2019ve grown is still there."],
-  see: [25.615, 27.39, "You start to see what sets it off."], account: [27.844, 28.579, "No account."], net: [28.825, 30.872, "No ads. No internet access."],
-  while: [31.261, 34.192, "One day you\u2019ll notice you haven\u2019t thought about it in a while."], thats: [34.634, 35.82, "That\u2019s outgrowing it."],
-  name: [36.241, 36.77, "Outgrow."], beat: [37.22, 38.48, "You don\u2019t beat a habit."], it: [38.792, 39.85, "You outgrow it."],
-  didnt: [40.225, 41.403, "Every day you didn\u2019t,"], aleaf: [41.791, 42.215, "a leaf."],
+  quit: [0.05, 1.6, "You never quit these shoes."], outgrew: [2.1, 3.15, "You outgrew them."],
+  habits: [3.74, 5.32, "Habits can go the same way."], aday: [5.88, 6.92, "A day at a time."],
+  scrolling: [7.42, 8.16, "Scrolling."], sugar: [8.42, 8.97, "Sugar."], smoking: [9.2, 10.0, "Smoking."], late: [10.17, 10.96, "Late nights."], yours: [11.43, 12.3, "Whatever yours is."],
+  days: [12.92, 14.1, "But the days you didn\u2019t"], nomark: [14.6, 15.28, "leave no mark."],
+  most: [16.02, 18.88, "Most habit trackers are for habits you want to start."], leave: [19.55, 21.78, "Outgrow is for the ones you want to leave."],
+  didnt: [22.45, 23.7, "Every day you didn\u2019t,"], aleaf: [24.08, 24.46, "a leaf."],
+  urge: [25.1, 26.22, "When an urge hits,"], ride: [26.4, 27.05, "ride it out."], breath: [27.57, 29.27, "One slow breath at a time."],
+  slip: [29.82, 31.06, "Some days, you\u2019ll slip."], okay: [31.4, 32.05, "That\u2019s okay."],
+  zero: [32.45, 34.45, "Many trackers send you back to zero."], keep: [34.88, 37.3, "Here, you keep every day you\u2019ve grown."],
+  learn: [37.65, 39.0, "You learn what sets it off."], going: [39.45, 40.36, "And you keep going."], counts: [40.67, 41.4, "That\u2019s what counts."],
+  account: [42.0, 42.8, "No account."], net: [42.95, 44.68, "No ads. No internet access."],
+  while: [45.47, 48.28, "One day you\u2019ll notice you haven\u2019t thought about it in a while."], thats: [48.7, 49.78, "That\u2019s outgrowing it."],
+  name: [50.26, 50.86, "Outgrow."], beat: [51.2, 52.4, "You don\u2019t beat a habit."], it: [52.75, 53.68, "You outgrow it."],
 };
 // When each phrase is spoken, and when each line of text appears with it: seconds into the scene.
 export const VOICE = {
   film: {
     shoes: { say: [["quit", 0.25], ["outgrew", 2.45]], text: [0.05, 0.35, 2.4] },
     marks: { say: [["habits", 0.25], ["aday", 2.2]], text: [0.15, 0.75, 2.15] },
-    nomark: { say: [["smoke", 0.3], ["nomark", 2.15]], text: [0.2, 0.75, 2.1] },
-    leaf: { say: [["leaf", 0.95]], text: [0.85, 1.66] },
-    ring: { say: [["didnt", 0.45], ["aleaf", 1.85]], text: [0.2, 1.1] },
-    urge: { say: [["urge", 0.3], ["ride", 1.5], ["breath", 3.6]], text: [0, 1.45, 3.5, 4.3] },
-    slip: { say: [["slip", 0.3], ["too", 1.4]], text: [0, 1.35] },
-    amber: { say: [["grown", 1.0]], text: [0.9, 1.7] },
-    insights: { say: [["see", 0.35]], text: [0, 1.1] },
-    door: { say: [["account", 1.1], ["net", 2.0]], text: [1.05, 1.95, 2.95] },
+    shelf: { say: [["scrolling", 0.35], ["sugar", 1.25], ["smoking", 2.05], ["late", 3.0], ["yours", 4.2]], text: [4.15] },
+    nomark: { say: [["days", 0.35], ["nomark", 2.1]], text: [0.25, 0.85, 2.05] },
+    start: { say: [["most", 0.3]], text: [0.25, 1.35, 2.05] },
+    leave: { say: [["leave", 0.3], ["didnt", 2.95], ["aleaf", 4.6]], text: [0.1, 1.35, 2.9, 4.55] },
+    rings: { say: [], text: [0.15, 0.7] },
+    urge: { say: [["urge", 0.3], ["ride", 1.6], ["breath", 3.4]], text: [0, 1.55, 3.35, 4.15] },
+    slip: { say: [["slip", 0.3], ["okay", 1.95]], text: [0, 0.9, 1.9] },
+    zero: { say: [["zero", 0.35]], text: [0.1, 0.95, 1.65] },
+    amber: { say: [["keep", 0.6]], text: [0.55, 1.6, 2.2] },
+    insights: { say: [["learn", 0.35]], text: [0, 1.0] },
+    going: { say: [["going", 0.4], ["counts", 1.75]], text: [0.3, 1.7] },
+    door: { say: [["account", 1.1], ["net", 2.1]], text: [1.05, 2.05, 2.95] },
     plant: { say: [["while", 0.4], ["thats", 4.35]], text: [0.35, 1.35, 2.35, 4.3, 4.6] },
     end: { say: [["name", 0.4], ["beat", 1.3], ["it", 2.75]], text: [0.25, 1.25, 2.7, 3.2] },
   },
   play: {
     shoes: { say: [["quit", 0.15], ["outgrew", 2.05]], text: [0.03, 0.25, 2.0] },
-    checkin: { say: [["didnt", 0.35], ["aleaf", 1.75]], text: [0, 1.0] },
-    ring: { say: [], text: [0, 0.8] },
-    urge: { say: [["urge", 0.25], ["ride", 1.45], ["breath", 3.15]], text: [0, 1.4, 3.05, 3.8] },
-    slip: { say: [["slip", 0.25], ["too", 1.35]], text: [0, 1.3] },
-    amber: { say: [["grown", 0.75]], text: [0.65, 1.45] },
-    door: { say: [["account", 0.85], ["net", 1.75]], text: [0.8, 1.7, 2.7] },
+    shelf: { say: [["scrolling", 0.3], ["sugar", 1.2], ["smoking", 2.0], ["late", 2.95], ["yours", 4.1]], text: [4.05] },
+    leave: { say: [["leave", 0.3], ["didnt", 2.95], ["aleaf", 4.6]], text: [0, 1.35, 2.9, 4.55] },
+    urge: { say: [["urge", 0.25], ["ride", 1.5], ["breath", 3.15]], text: [0, 1.45, 3.05, 3.9] },
+    slip: { say: [["slip", 0.25], ["okay", 1.8]], text: [0, 0.85, 1.75] },
+    zero: { say: [["zero", 0.25]], text: [0.05, 0.85, 1.55] },
+    amber: { say: [["keep", 0.45]], text: [0.4, 1.45, 2.05] },
+    door: { say: [["account", 0.85], ["net", 1.8]], text: [0.8, 1.75, 2.65] },
     endplay: { say: [["name", 0.35], ["beat", 1.15], ["it", 2.55]], text: [0.2, 1.1, 2.5, 9] },
   },
 };
@@ -51,13 +57,16 @@ export const VOICE = {
 export const CUES = {
   shoes: [[1.75, "step", 1], [2.2, "step", .8]],
   marks: [0.35, 1.0, 1.6, 2.15, 2.65, 3.1].map((t) => [t, "marker", .5]),
+  shelf: [[0.05, "whoosh", .3], [0.95, "whoosh", .25], [1.75, "whoosh", .25], [2.7, "whoosh", .25], [3.75, "whoosh", .45]],
   nomark: [[0.55, "marker", .45], [2.0, "marker", .4]],
-  leaf: [[0.35, "leaf", 1], [1.3, "whoosh", .5], [3.0, "click", .8], [3.12, "leaf", .9]],
-  checkin: [[0, "whoosh", .4], [1.4, "click", .8], [1.52, "leaf", .9]],
-  ring: [], urge: [[0.8, "click", .7], [3.6, "whoosh", .45]],
+  start: [[0.9, "marker", .5], [1.5, "marker", .5], [2.1, "marker", .5], [2.95, "leaf", 1], [3.35, "whoosh", .5]],
+  leave: [[3.5, "click", .8], [3.62, "leaf", .9], [4.4, "click", .8], [4.52, "leaf", 1]],
+  rings: [], urge: [[0.8, "click", .7], [3.6, "whoosh", .45]],
   slip: [[0.6, "click", .7], [1.9, "click", .6], [2.5, "click", .6], [3.6, "click", .7]],
+  zero: [[0, "whoosh", .3], [2.2, "step", .7]],
   amber: [[0.75, "whoosh", .25], [1.35, "amber", 1], [2.5, "leaf", .7], [3.0, "leaf", .8]],
-  insights: [[0, "whoosh", .3]], door: [[0.95, "door", 1]], plant: [], end: [[0, "whoosh", .4]], endplay: [[0, "whoosh", .4]],
+  insights: [[0, "whoosh", .3]], going: [[0.9, "amber", .6], [1.7, "leaf", .6], [2.4, "leaf", .7]],
+  door: [[0.95, "door", 1]], plant: [], end: [[0, "whoosh", .4]], endplay: [[0, "whoosh", .4]],
 };
 export function layout(cut) {
   let t = 0; const out = [];
