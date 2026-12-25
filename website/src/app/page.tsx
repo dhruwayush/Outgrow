@@ -1,8 +1,10 @@
 import Link from "next/link";
 import QRCode from "qrcode";
 import { app, apkSize } from "@/components/app-info";
+import { Manifesto } from "@/components/manifesto";
 import { Mark } from "@/components/mark";
 import { Phone } from "@/components/phone";
+import { PlanterScene, ShoesScene } from "@/components/room";
 import { SiteFooter } from "@/components/site-footer";
 import { TryRing } from "@/components/try-ring";
 
@@ -65,43 +67,67 @@ const privacy = [
 export default function Home() {
   return (
     <>
-      <header className="bg-forest text-on-forest">
-        <div className="wrap flex items-center justify-between py-6">
+      <div className="relative isolate overflow-hidden bg-wall lg:flex lg:min-h-[min(100svh,54rem)] lg:flex-col">
+        <header className="wrap flex items-center justify-between py-6 lg:justify-start lg:gap-12">
           <Link href="/" className="flex items-center gap-2.5 font-display text-xl font-bold">
-            <Mark className="h-8 w-8 text-leaf" />
+            <Mark className="h-8 w-8 text-primary" />
             Outgrow
           </Link>
           <nav aria-label="Main" className="flex gap-6 text-sm font-semibold">
             <a href="#how" className="link hidden sm:inline">
               How it works
             </a>
-            <a href="#privacy" className="link hidden sm:inline">
-              Privacy
+            <a href="#film" className="link hidden sm:inline">
+              The film
             </a>
             <a href="#download" className="link">
               Download
             </a>
           </nav>
+        </header>
+
+        <div className="wrap relative z-10 pt-8 lg:pt-[7svh] lg:pb-48">
+          <h1 className="font-display text-[clamp(2.9rem,6.3vw,6.25rem)] leading-[0.96] font-bold tracking-[-0.03em]">
+            You don&rsquo;t <br />
+            beat a habit. <br />
+            <span className="text-primary">You outgrow it.</span>
+          </h1>
+          <p className="mt-7 max-w-sm text-lg leading-relaxed text-muted sm:text-xl sm:leading-relaxed">
+            Like the shoes you wore at ten. You never fought them. You grew, and one day they didn&rsquo;t fit.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <a
+              href="#download"
+              className="inline-flex h-15 items-center justify-center rounded-2xl bg-forest px-8 text-lg font-bold text-on-forest transition-colors hover:bg-[#245a3c] active:bg-forest-ink dark:bg-leaf dark:text-forest-ink dark:hover:bg-[#a3d8b6]"
+            >
+              Get Outgrow, free
+            </a>
+            <a href="#film" className="font-bold underline underline-offset-4">
+              Watch the film
+            </a>
+          </div>
         </div>
-      </header>
+
+        <ShoesScene className="mt-4 ml-0 block w-[128%] max-w-none overflow-visible sm:w-full lg:absolute lg:right-0 lg:bottom-0 lg:-z-10 lg:w-[min(45vw,42rem)]" />
+      </div>
 
       <main>
+        <section className="wrap py-24 lg:py-36">
+          <Manifesto />
+        </section>
+
         <section className="bg-forest text-on-forest">
-          <div className="wrap grid items-center gap-14 pt-10 pb-20 lg:grid-cols-2 lg:gap-10 lg:pt-6 lg:pb-24">
+          <div className="wrap grid items-center gap-14 py-20 lg:grid-cols-2 lg:gap-10 lg:py-24">
             <div>
-              <h1 className="font-display text-[clamp(3.75rem,8.4vw,7.75rem)] leading-[0.92] font-bold tracking-[-0.03em]">
+              <h2 className="font-display text-[clamp(3rem,7vw,6rem)] leading-[0.94] font-bold tracking-[-0.03em]">
                 Track <br />
                 the days <br />
                 you didn&rsquo;t.
-              </h1>
+              </h2>
               <p className="mt-8 max-w-md text-lg leading-relaxed text-forest-muted sm:text-xl sm:leading-relaxed">
-                Outgrow is for quitting something. Log each clean day and watch it grow. If you slip, you keep every day
-                you&rsquo;ve already earned.
+                Quiet days don&rsquo;t feel like much while you&rsquo;re in them. Outgrow keeps each one, so you can see
+                how far they&rsquo;ve taken you.
               </p>
-              <div className="mt-9">
-                <DownloadButton />
-                <p className="mt-3 text-sm text-forest-muted">Free. No account, no ads.</p>
-              </div>
             </div>
             <TryRing />
           </div>
@@ -169,10 +195,13 @@ export default function Home() {
           <div className="wrap grid gap-12 pt-20 lg:grid-cols-[1fr_1.1fr] lg:pt-28">
             <Moment when="If you slip," what="an amber leaf.">
               <p>
-                Your streak starts again, but the vine carries on past it with every clean day still there. Note what
-                set it off, if you want to.
+                You&rsquo;re still bigger than you were. Your streak starts again, but the vine carries on past it with
+                every clean day still there.
               </p>
-              <p>After a few, Insights shows you what time slips tend to come and what&rsquo;s usually behind them.</p>
+              <p>
+                Note what set it off, if you want to. After a few, Insights shows you what time slips tend to come and
+                what&rsquo;s usually behind them.
+              </p>
             </Moment>
             <div className="mx-auto flex h-[21rem] w-full max-w-lg justify-center gap-4 sm:h-[29rem] sm:gap-6">
               <Phone
@@ -189,27 +218,81 @@ export default function Home() {
           </div>
         </section>
 
-        <section id="privacy" className="border-t border-line bg-card">
-          <div className="wrap grid gap-12 py-20 lg:grid-cols-[1fr_1.4fr] lg:py-28">
-            <h2 className="font-display text-[clamp(2.25rem,4.4vw,3.75rem)] leading-[1.02] font-bold tracking-tight text-balance">
-              What you&rsquo;re quitting is your business.
+        <section id="film" className="bg-forest text-on-forest">
+          <div className="wrap py-20 lg:py-28">
+            <h2 className="font-display text-[clamp(2.25rem,4.4vw,3.75rem)] leading-[1.02] font-bold tracking-tight">
+              The whole idea in a minute.
             </h2>
-            <dl className="grid gap-x-10 gap-y-10 sm:grid-cols-2">
-              {privacy.map(([name, detail]) => (
-                <div key={name}>
-                  <dt className="font-display text-xl font-bold">{name}</dt>
-                  <dd className="mt-2 leading-relaxed text-muted">{detail}</dd>
-                </div>
-              ))}
-            </dl>
+            <video
+              controls
+              playsInline
+              preload="none"
+              poster="/film/outgrow.webp"
+              width={1280}
+              height={720}
+              aria-label="A one-minute film about Outgrow, with music and on-screen words"
+              className="mt-10 block aspect-video h-auto w-full rounded-3xl bg-forest-ink"
+            >
+              <source src="/film/outgrow.mp4" type="video/mp4" />
+            </video>
           </div>
+        </section>
+
+        <section id="privacy" className="overflow-hidden">
+          <div className="wrap grid gap-14 pt-20 lg:grid-cols-[minmax(0,26rem)_1fr] lg:gap-20 lg:pt-28">
+            <div className="order-last border-x-[1.25rem] border-t-[1.25rem] border-wall sm:border-x-[1.75rem] sm:border-t-[1.75rem] lg:order-first">
+              <div className="relative flex min-h-[30rem] flex-col bg-forest px-7 pt-12 text-on-forest lg:min-h-[38rem]">
+                <p className="font-display text-[1.6rem] leading-[1.25] whitespace-nowrap sm:text-[1.95rem] font-bold tracking-tight">
+                  No account. <br />
+                  No ads. <br />
+                  No internet access.
+                </p>
+                <span
+                  aria-hidden="true"
+                  className="absolute top-[58%] left-5 h-9 w-9 rounded-full bg-amber shadow-[inset_0_0_0_9px_#e8b75a,inset_0_0_0_20px_#c98f2b]"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-10 top-[72%] bottom-10 border-[3px] border-forest-track"
+                />
+              </div>
+            </div>
+            <div className="lg:pb-28">
+              <h2 className="font-display text-[clamp(2.25rem,4.4vw,3.75rem)] leading-[1.02] font-bold tracking-tight text-balance">
+                What you&rsquo;re outgrowing is your business.
+              </h2>
+              <dl className="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2">
+                {privacy.map(([name, detail]) => (
+                  <div key={name}>
+                    <dt className="font-display text-xl font-bold">{name}</dt>
+                    <dd className="mt-2 leading-relaxed text-muted">{detail}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        <section className="relative isolate overflow-hidden bg-wall">
+          <div className="wrap relative z-10 pt-20 lg:pt-32 lg:pb-64">
+            <div className="pr-16 lg:pr-0">
+              <h2 className="max-w-2xl font-display text-[clamp(2.75rem,6vw,5rem)] leading-[0.98] font-bold tracking-tight text-balance">
+                The goal is to stop needing us.
+              </h2>
+              <p className="mt-7 max-w-md text-lg leading-relaxed text-muted">
+                Most apps want you back every day, for good. If you notice you haven&rsquo;t opened Outgrow in a while,
+                and you haven&rsquo;t missed the habit either, it did its job.
+              </p>
+            </div>
+          </div>
+          <PlanterScene className="mt-2 ml-auto block w-[72%] max-w-[22rem] overflow-visible lg:absolute lg:right-[6vw] lg:bottom-0 lg:-z-10 lg:mt-0 lg:max-w-[30rem]" />
         </section>
 
         <section id="download" className="bg-forest text-on-forest">
           <div className="wrap grid gap-14 py-20 lg:grid-cols-[1fr_1.1fr] lg:py-28">
             <div>
               <h2 className="font-display text-[clamp(2.75rem,6vw,5rem)] leading-[0.95] font-bold tracking-tight">
-                Start with today.
+                Start today.
               </h2>
               <div className="mt-9">
                 <DownloadButton />

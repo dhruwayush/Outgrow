@@ -1,14 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Gabarito, Manrope } from "next/font/google";
+import { Caveat, Gabarito, Manrope } from "next/font/google";
 import { app } from "@/components/app-info";
 import "./globals.css";
 
 const gabarito = Gabarito({ variable: "--font-gabarito", subsets: ["latin"] });
 const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin"] });
 
-const title = "Outgrow: track the days you didn't";
+const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], weight: "700" });
+
+const title = "Outgrow: you don't beat a habit, you outgrow it";
 const description =
-  "A free Android app for quitting something. Log each clean day and watch it grow. If you slip, the days you've earned stay. No account, no ads.";
+  "Track the days you didn't. A free Android app where every clean day grows a leaf, and a slip never takes one away. No account, no ads.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(app.site),
@@ -18,11 +20,16 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export const viewport: Viewport = { themeColor: "#1c4531" };
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ddebde" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a2b22" },
+  ],
+};
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${gabarito.variable} ${manrope.variable}`}>
+    <html lang="en" className={`${gabarito.variable} ${manrope.variable} ${caveat.variable}`}>
       <body className="font-sans antialiased">{children}</body>
     </html>
   );

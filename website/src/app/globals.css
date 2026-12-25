@@ -11,6 +11,19 @@
   --primary: #2c6b48;
   --line: #d5dfd3;
   --bezel: #17291f;
+
+  /* The room */
+  --wall: #ddebde;
+  --post: #fbfdf9;
+  --post-shade: #d3e0d2;
+  --pencil: #3c4f45;
+  --floor: #3b6a50;
+  --floor-line: #315a44;
+  --vine: #2c6b48;
+  --trouser: #2a3f36;
+  --shoe: #2c6b48;
+  --shoe-back: #245a3c;
+  --shoe-deep: #1c4531;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -23,6 +36,18 @@
     --primary: #8ccba3;
     --line: #34463a;
     --bezel: #34463a;
+
+    --wall: #1a2b22;
+    --post: #2c4135;
+    --post-shade: #22342a;
+    --pencil: #bccfc2;
+    --floor: #234434;
+    --floor-line: #1b3629;
+    --vine: #459f6e;
+    --trouser: #4b6558;
+    --shoe: #378259;
+    --shoe-back: #2b6b48;
+    --shoe-deep: #21513a;
   }
 }
 
@@ -35,6 +60,8 @@
   --color-primary: var(--primary);
   --color-line: var(--line);
   --color-bezel: var(--bezel);
+  --color-wall: var(--wall);
+  --color-vine: var(--vine);
 
   /* The same in light and dark. */
   --color-forest: #1c4531;
@@ -47,6 +74,7 @@
 
   --font-display: var(--font-gabarito), system-ui, sans-serif;
   --font-sans: var(--font-manrope), system-ui, sans-serif;
+  --font-hand: var(--font-caveat), cursive;
 }
 
 @layer base {
@@ -136,13 +164,64 @@
   }
 }
 
+/* The grown-up shoes step in, one after the other. */
+.step {
+  animation: step 0.5s cubic-bezier(0.6, 0, 0.9, 0.5) 0.5s backwards;
+}
+
+.step-second {
+  animation-delay: 0.95s;
+}
+
+.step-shadow {
+  animation: step-shadow 0.2s linear 0.8s backwards;
+}
+
+@keyframes step-shadow {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes step {
+  from {
+    transform: translateY(-1400px);
+  }
+}
+
+/* The manifesto's vine grows as you read down it, where the browser can do that. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .stem {
+      transform-origin: top;
+      animation: stem linear both;
+      animation-timeline: view();
+      animation-range: entry 40% exit 15%;
+    }
+
+    .sprout {
+      animation: leaf linear both;
+      animation-timeline: view();
+      animation-range: cover 28% cover 44%;
+    }
+  }
+}
+
+@keyframes stem {
+  from {
+    transform: scaleY(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
   }
 
   .vine,
-  .leaf {
+  .leaf,
+  .step,
+  .step-shadow {
     animation: none;
     transition: none;
   }
