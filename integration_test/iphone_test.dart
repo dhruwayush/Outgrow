@@ -7,7 +7,7 @@ import 'package:outgrow/core/services/notification_service.dart';
 import 'package:outgrow/main.dart' as app;
 
 /// Runs the real app on an iPhone simulator, with nothing faked. Each test
-/// expects a fresh install, so the workflow runs them one at a time.
+/// expects a fresh install, so the workflow gives each its own iPhone.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -85,8 +85,12 @@ void main() {
     await service.cancelDaily();
     expect(await plugin.pendingNotificationRequests(), isEmpty);
 
-    await service.scheduleDaily(DateTime.now().add(const Duration(seconds: 8)));
-    await look(tester, seconds: 14);
+    // The app only ever picks whole minutes, so wait for the next one that
+    // leaves enough time to schedule it.
+    final soon = DateTime.now().add(const Duration(seconds: 75));
+    final due = DateTime(soon.year, soon.month, soon.day, soon.hour, soon.minute);
+    await service.scheduleDaily(due);
+    await look(tester, seconds: due.difference(DateTime.now()).inSeconds + 6);
     final shown = await plugin.getActiveNotifications();
     debugPrint('Reminders shown: ${shown.map((n) => n.title).toList()}');
     expect(shown.single.title, 'How did today go?');

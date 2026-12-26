@@ -41,7 +41,11 @@ jobs:
 
   simulator:
     runs-on: macos-26
-    timeout-minutes: 50
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [walk, reminders, backup, permission]
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -58,18 +62,15 @@ jobs:
           xcrun simctl bootstatus "$ID" -b
       - name: Use the app
         run: |
+          mkdir -p shots
+          (i=100; while true; do xcrun simctl io "$ID" screenshot "shots/$i.png" >/dev/null 2>&1 || true; i=$((i+1)); sleep 1.5; done) &
+          camera=$!
           status=0
-          for name in walk reminders backup permission; do
-            mkdir -p "shots/$name"
-            (i=100; while true; do xcrun simctl io "$ID" screenshot "shots/$name/$i.png" >/dev/null 2>&1 || true; i=$((i+1)); sleep 1.5; done) &
-            camera=$!
-            flutter test integration_test/iphone_test.dart --name "^$name\$" -d "$ID" || { status=1; echo "::error::$name failed"; }
-            kill $camera
-            xcrun simctl uninstall "$ID" com.dhruwayush.outgrow || true
-          done
+          flutter test integration_test/iphone_test.dart --name '^${{ matrix.test }}$' -d "$ID" || status=$?
+          kill $camera
           exit $status
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iphone-screens
+          name: iphone-screens-${{ matrix.test }}
           path: shots
