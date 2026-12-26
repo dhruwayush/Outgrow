@@ -1,5 +1,5 @@
 name: outgrow
-description: "A new Flutter project."
+description: "Track the days you didn't."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -51,6 +51,8 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  integration_test:
+    sdk: flutter
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
@@ -67,6 +69,8 @@ flutter_icons:
   android: "launcher_icon"
   ios: true
   image_path: "assets/images/logo.png"
+  # Fills the square, because iOS rounds the corners itself.
+  image_path_ios: "assets/icon/ios.png"
   min_sdk_android: 23
   adaptive_icon_background: "#fdfcf8"
   adaptive_icon_foreground: "assets/images/logo.png"
@@ -76,6 +80,8 @@ flutter_native_splash:
   image: "assets/images/logo.png"
   color_dark: "#16201a"
   image_dark: "assets/images/logo.png"
+  image_ios: "assets/icon/launch.png"
+  image_dark_ios: "assets/icon/launch_dark.png"
   android_12:
     color: "#fdfcf8"
     image: "assets/images/logo.png"

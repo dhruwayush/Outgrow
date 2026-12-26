@@ -1,0 +1,75 @@
+name: Build for iPhone
+
+on:
+  push:
+    branches: [main, 'ccr-*']
+    paths-ignore: ['website/**', 'film/**', 'android/**']
+  pull_request:
+    paths-ignore: ['website/**', 'film/**', 'android/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.7'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test
+
+      # Not signed, because that needs an Apple developer account. It shows the
+      # app builds, and can be signed later with one.
+      - name: Build
+        run: |
+          flutter build ios --release --no-codesign
+          mkdir -p out/Payload
+          cp -R build/ios/iphoneos/Runner.app out/Payload/
+          (cd out && zip -qry outgrow-unsigned.ipa Payload)
+          /usr/libexec/PlistBuddy -c Print build/ios/iphoneos/Runner.app/Info.plist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: outgrow-iphone-unsigned
+          path: out/outgrow-unsigned.ipa
+
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.38.7'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Start an iPhone
+        run: |
+          xcrun simctl list devices available | grep iPhone
+          ID=$(xcrun simctl list devices available | grep -E 'iPhone [0-9]+ Pro \(' | tail -1 | grep -oE '[0-9A-F-]{36}')
+          echo "ID=$ID" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$ID" -b
+      - name: Use the app
+        run: |
+          status=0
+          for name in walk reminders backup permission; do
+            mkdir -p "shots/$name"
+            (i=100; while true; do xcrun simctl io "$ID" screenshot "shots/$name/$i.png" >/dev/null 2>&1 || true; i=$((i+1)); sleep 1.5; done) &
+            camera=$!
+            flutter test integration_test/iphone_test.dart --name "^$name\$" -d "$ID" || { status=1; echo "::error::$name failed"; }
+            kill $camera
+            xcrun simctl uninstall "$ID" com.dhruwayush.outgrow || true
+          done
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-screens
+          path: shots

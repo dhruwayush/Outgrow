@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 final backupFilesProvider = Provider((ref) => const BackupFiles());
 
 /// The phone's own save and open dialogs, so a backup can go to Downloads,
-/// Drive or anywhere else without the app needing storage access.
+/// Drive, iCloud or anywhere else without the app needing storage access.
 class BackupFiles {
   const BackupFiles();
 
